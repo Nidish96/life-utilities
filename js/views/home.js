@@ -2,6 +2,7 @@ import { live, get } from '../state.js';
 import { $, $$, esc, setTitle, avatarHtml, daysUntil, daysFromToday, fmtDate, photoImg, hydrate, shuffle, go } from '../ui.js';
 import { renderCapture } from './capture.js';
 import { askCard, bindAskCard } from './ask.js';
+import { tripHomeCard } from './trips.js';
 import { myHome, homeHouse, homeAlerts } from './myhome.js';
 import { claimsSummaryCard, openClaims, deadlineIn } from './reimb.js';
 import { INTENTS, setRerender, editMemory } from './people.js';
@@ -22,6 +23,7 @@ export function home(view) {
 
   view.innerHTML = `
     <h2 class="hello">${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'} 👋</h2>
+    ${tripHomeCard()}
     ${askCard()}
     ${mh ? `<a class="card row" href="#/myhome">🏡 <span class="grow"><b>My home</b><br><small class="muted">${esc(mh.title)}</small></span><span class="muted">›</span></a>` : ''}
     <div id="home-cap"></div>
