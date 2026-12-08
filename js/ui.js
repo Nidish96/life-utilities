@@ -67,7 +67,11 @@ export function confirmDlg(msg, yes = 'Delete') {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Dates as YYYY-MM-DD in *local* time. (Never toISOString() for this: it's UTC, so east of Greenwich
+// local midnight becomes the previous day — e.g. in India 17 Feb 00:00 is 16 Feb 18:30 UTC.)
+export const isoDate = (d = new Date()) => { d = d instanceof Date ? d : new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const today = () => isoDate(new Date());
+export const addDays = (s, n) => { const [y, m, d] = (s || today()).split('-').map(Number); return isoDate(new Date(y, m - 1, d + n)); };
 export function fmtDate(s) {
   if (!s) return '';
   if (s.startsWith('--')) { const [m, d] = s.slice(2).split('-'); return `${+d} ${MONTHS[+m - 1] || ''}`; }

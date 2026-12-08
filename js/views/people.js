@@ -1,7 +1,7 @@
 import { state, live, get, upsert, remove, on } from '../state.js';
 import {
   $, $$, esc, safeUrl, CATS, cat, catOptions, setTitle, openSheet, confirmDlg, toast, avatarHtml, photoImg, hydrate,
-  fmtDate, daysUntil, mapEmbed, mapsLink, shuffle, today, go,
+  fmtDate, daysUntil, mapEmbed, mapsLink, shuffle, today, go, isoDate,
 } from '../ui.js';
 import { uploadPhotos, deletePhotos } from '../media.js';
 import { enqueue } from '../enrich.js';
@@ -161,7 +161,7 @@ export function factSheet(id) {
     <span class="chip on" style="--c:${cat(f.category).c}">${cat(f.category).e} ${cat(f.category).l}</span>
     <h2>${esc(f.title)}</h2>
     <p>${esc(f.detail || '')}</p>
-    <p class="muted small">${person ? `For <a href="#/p/${person.id}">${esc(person.name)}</a> · ` : ''}added ${fmtDate(new Date(f.createdAt).toISOString().slice(0, 10))}${f.tags?.length ? ' · ' + f.tags.map(t => '#' + esc(t)).join(' ') : ''}</p>
+    <p class="muted small">${person ? `For <a href="#/p/${person.id}">${esc(person.name)}</a> · ` : ''}added ${fmtDate(isoDate(f.createdAt))}${f.tags?.length ? ' · ' + f.tags.map(t => '#' + esc(t)).join(' ') : ''}</p>
     ${e.summary ? `<p>${esc(e.summary)}</p>` : ''}
     ${e.place ? `<div class="place"><b>📍 ${esc(e.place.name || '')}</b><br><small>${esc(e.place.address || '')}</small>
       ${mapEmbed(e.place.lat, e.place.lng)}
