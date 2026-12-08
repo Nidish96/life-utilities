@@ -1,9 +1,10 @@
 # Life Utilities
 
-A personal web app built for your phone, with three parts:
+A personal web app built for your phone. The main parts:
 
 - **💛 People**: capture what friends tell you. The app sorts each thing into a category (food, place, dream vacation, long-held desire, gift idea…) and looks up details: a picture, the exact location on a map, places to try it. It also does bulk import of a big text dump, an at-a-glance overview of each person (what they're into, favourites, dreams, gift ideas, things to avoid, birthday, a photo mood board), duplicate detection, a randomized planner for birthdays, gifts, food and outings, an "Avoid" list for dislikes and allergies, and memories with photos.
 - **🔑 Houses**: log each viewing with camera photos, GPS location, price, size, a checklist, pros and cons, and a rating. You get a map of everything you've seen and a summary report that compares the houses (written by Claude, printable as a PDF).
+- **✈️ Trips**: plan a trip day by day and keep it up to date while you travel. It holds places, hotel and travel bookings with tickets, tips people gave you, a map, a journal, packing and expenses.
 - **🧾 Docs**: snap a bill, invoice, warranty card or prescription, and Claude reads it and fills in the form (amount, vendor, warranty end date, medicines and dosage). The list is searchable, and the app warns you when a warranty is about to run out.
   - **💸 Reimbursements**: tick *"I need to claim this back"* on any bill (or tap 💸 Reimbursements → ＋) to track purchases you'll get paid back for: who pays (employer, insurance, a friend), the claim deadline, and the status (⏳ To claim → 📨 Submitted → ✅ Received / Rejected). You see totals still to claim and awaiting payment, get reminders before the deadline, and can download a CSV for your expense report.
 
@@ -96,6 +97,14 @@ Open the URL on your phone. On iPhone, tap Safari's **Share** button and choose 
 
   Short `maps.app.goo.gl` links can't be opened from inside the app on their own. Paste the whole shared text, or the coordinates (in Google Maps, long-press the spot and tap the coordinates at the top to copy them).
 - **Landmarks**: on **Houses → 🗺️ Map**, tap **＋ Landmark** and set the spot as above. Pick an icon (🏢 office, 🏫 school, 👪 family, 🚇 metro…) and a name. Landmarks show on the map with labels and sync like everything else. Each house then shows its distance to them: on the house cards, on the house page (with a **Route** link to Google Maps directions), in the map popups (and a landmark's popup lists the closest houses) and as columns in the summary report. The AI report also takes them into account. Distances are straight-line, not travel time. Tap a landmark to **Edit**, **Move** (then drag it) or delete it.
+- **Trips** (✈️ tab): tap ＋, enter where you're going and the dates. The cover photo comes from Wikipedia.
+  - **🗓️ Plan:** each day lists its places (sights, food, cafés, beaches…), each with an optional time, notes, a location (paste a Google Maps link, search, or drop a pin) and tips. **💭 Ideas** holds places you haven't put on a day yet. Reorder with ▲▼ and tick ✓ when you've been. Hotel check-ins and flights appear on their days automatically.
+  - **During the trip:** a **☀️ Today** card shows where you're staying, your next booking and today's progress. **📍 I'm here** finds where you are and offers to mark a nearby planned place as visited, add the spot to today, or post an update from there. Home shows "Day 2 · Next: Thalassa (8 pm)".
+  - **🗺️ Map:** places numbered in order (orange = planned, green = visited), the route between them, 🏨 stays and 📝 updates. Filter by day; **Show me** adds your position.
+  - **🎫 Bookings:** stays, flights, trains, buses, cabs, ferries and tickets, with times, PNR (tap to copy), cost, location and the ticket itself (photo or PDF). With an AI key it can fill this in from the ticket or a pasted confirmation email.
+  - **💡 Tips:** for the whole trip or a specific place, with who told you. It also shows related things people mentioned in your notes.
+  - **📝 Journal:** updates with photos, tagged with where you were. Photos upload in the background, and updates show on the map.
+  - **⋯ More:** packing checklist (one tap adds the usual essentials), expenses by category alongside what's already booked, trip dates, and **📤 Share itinerary** (day-by-day text with map links).
 - **Docs**: tap ＋, **📷 Snap** or attach a PDF, check the form Claude filled in, and save.
 - **Reimbursements**: Docs → **💸 Reimbursements** (also shown under *Heads up* on Home). Each claim has one-tap buttons for the next step: **Mark submitted** (with an optional reference number), then **Got paid** (enter the amount if it was less than you claimed) or **Rejected**. Filter by status or by who pays, and use **⬇ CSV** to export what's on screen.
 
@@ -131,6 +140,7 @@ js/inspectreport.js   move-in condition report (A4 pages → PDF / images)
 js/geo.js             map links & coordinates, place search, pick-on-map
 js/views/ask.js       'Plan something' (offline plans + optional AI with your saved context)
 js/views/myhome.js    My home: rent, upkeep, repairs, contacts, calendar reminders
+js/views/trips.js     trips: itinerary, today mode, map, bookings & tickets, tips, journal, packing, expenses
 js/lock.js            app lock screen (passcode, Face ID / fingerprint, auto-lock)
 js/views/*.js         home, people, capture/import, houses, docs, reimbursements, settings
 ```
