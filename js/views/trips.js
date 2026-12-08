@@ -55,8 +55,35 @@ export function tripsList(view) {
       <span class="trip-badge">${st === 'ongoing' ? `🟢 Day ${tripDays(t).indexOf(today()) + 1} of ${n}` : st === 'upcoming' ? `⏳ in ${dIn} day${dIn === 1 ? '' : 's'}` : st === 'past' ? '✓ Done' : '💭 Idea'}</span>
       <small class="muted">${(t.stops || []).length} places · ${(t.bookings || []).length} bookings${(t.tips || []).length ? ` · ${(t.tips || []).length} tips` : ''}</small></div></a>`;
   }).join('') || '<div class="empty">No trips yet. Tap ＋ to start planning one — add places day by day, your bookings and tickets, and the tips people give you.</div>'}
+    <label class="btn ghost block">⬆️ Import a trip file<input type="file" id="trip-import" accept=".json,application/json" hidden></label>
     <button class="fab" id="trip-new" aria-label="New trip">＋</button>`;
   $('#trip-new').onclick = () => editTrip(null, t => go('#/t/' + t.id));
+  $('#trip-import').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { const ids = await importTrips(JSON.parse(await f.text())); toast(`Imported ${ids.length} trip${ids.length === 1 ? '' : 's'}`); if (ids.length === 1) go('#/t/' + ids[0]); else tripsList(view); }
+    catch (err) { toast('Could not import: ' + err.message, 5000); }
+  };
+}
+
+// Accepts a trip file ({ trips: [...] }), a single trip object, or a full app backup. Importing the same file
+// again updates that trip instead of adding a copy (records keep their ids).
+export async function importTrips(j) {
+  const list = Array.isArray(j?.trips) ? j.trips : j && typeof j === 'object' && (j.stops || j.bookings || j.start) ? [j] : null;
+  if (!list?.length) throw new Error('no trips found in that file');
+  const ids = [];
+  for (const t of list) {
+    if (!t.title) throw new Error('a trip is missing its title');
+    const keep = ['stops', 'bookings', 'tips', 'journal', 'packing', 'expenses'];
+    const rec = { ...t, id: t.id || uid() };
+    for (const k of keep) rec[k] = (Array.isArray(t[k]) ? t[k] : []).map(x => ({ ...x, id: x.id || uid() }));
+    const ex = get('trips', rec.id);
+    if (ex) { rec.journal = ex.journal?.length ? ex.journal : rec.journal; rec.expenses = ex.expenses?.length ? ex.expenses : rec.expenses; } // don't wipe what you logged on the trip
+    if (!rec.cover && rec.coverQuery) { const w = await wikiSummary(rec.coverQuery).catch(() => null); if (w?.image) rec.cover = w.image; }
+    delete rec.coverQuery; delete rec.deleted;
+    ids.push(saveTrip(rec).id);
+  }
+  return ids;
 }
 
 function editTrip(t, done) {
@@ -217,7 +244,7 @@ function imHere(tripId) {
 let mapDay = '';
 async function mapTab(el, t) {
   const days = tripDays(t);
-  el.innerHTML = `<div class="chips">${[['', 'All'], ...days.map((d, i) => [d, `Day ${i + 1}`]), ['ideas', '💭 Ideas']].map(([k, l]) => `<button class="chip ${mapDay === k ? 'on' : ''}" data-md="${k}">${l}</button>`).join('')}</div>
+  el.innerHTML = `<div class="chips day-chips">${[['', 'All'], ...days.map((d, i) => [d, `Day ${i + 1}`]), ['ideas', '💭 Ideas']].map(([k, l]) => `<button class="chip ${mapDay === k ? 'on' : ''}" data-md="${k}">${l}</button>`).join('')}</div>
     <div id="tmap" class="bigmap"></div>
     <div class="legend small"><span><i style="background:var(--accent)"></i>Planned</span><span><i style="background:#3aa17e"></i>Visited</span><span><i style="background:#999"></i>Skipped</span><span>🏨 Stay · 📝 Updates</span></div>
     <div class="row"><button class="btn small" id="tm-me">📍 Show me</button><span class="grow"></span><span class="small muted" id="tm-info"></span></div>`;
