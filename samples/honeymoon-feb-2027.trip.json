@@ -1,0 +1,593 @@
+{
+ "app": "life-utilities",
+ "kind": "trips",
+ "version": 1,
+ "trips": [
+  {
+   "id": "hm27-trip",
+   "title": "Honeymoon — Paris, Switzerland & Italy",
+   "destination": "Paris · Zurich · Lake Como · Venice · Florence · Rome",
+   "start": "2027-02-16",
+   "end": "2027-03-02",
+   "coverQuery": "Lake Como",
+   "createdAt": 1796732429943,
+   "updatedAt": 1796732429943,
+   "stops": [
+    {
+     "id": "hm27-s-001",
+     "name": "Eiffel Tower",
+     "kind": "sight",
+     "day": "2027-02-17",
+     "order": 0,
+     "status": "planned",
+     "lat": 48.8584,
+     "lng": 2.2945,
+     "time": "afternoon",
+     "notes": "Arrival day — go up at dusk if you have energy left after the flight."
+    },
+    {
+     "id": "hm27-s-002",
+     "name": "Seine walk",
+     "kind": "sight",
+     "day": "2027-02-17",
+     "order": 1,
+     "status": "planned",
+     "lat": 48.857,
+     "lng": 2.3413,
+     "time": "evening",
+     "notes": "Stroll along the river from Pont Neuf towards Notre-Dame."
+    },
+    {
+     "id": "hm27-s-003",
+     "name": "Disneyland Paris",
+     "kind": "activity",
+     "day": "2027-02-18",
+     "order": 0,
+     "status": "planned",
+     "lat": 48.8722,
+     "lng": 2.7758,
+     "time": "9:30 am – 10 pm",
+     "notes": "Both parks (Disneyland Park + Walt Disney Studios), stay for the fireworks. RER A from central Paris to Marne-la-Vallée – Chessy (~40 min)."
+    },
+    {
+     "id": "hm27-s-004",
+     "name": "Zurich Old Town",
+     "kind": "city",
+     "day": "2027-02-19",
+     "order": 0,
+     "status": "planned",
+     "lat": 47.3717,
+     "lng": 8.5423,
+     "time": "afternoon",
+     "notes": "Altstadt, Niederdorf lanes, Lindenhof viewpoint."
+    },
+    {
+     "id": "hm27-s-005",
+     "name": "Uetliberg",
+     "kind": "nature",
+     "day": "2027-02-19",
+     "order": 1,
+     "status": "planned",
+     "lat": 47.3497,
+     "lng": 8.4915,
+     "time": "sunset",
+     "notes": "Train S10 from Zurich HB to Uetliberg (~20 min), short walk to the top for sunset over the city and the Alps."
+    },
+    {
+     "id": "hm27-s-006",
+     "name": "Lindt Home of Chocolate",
+     "kind": "activity",
+     "day": "2027-02-20",
+     "order": 0,
+     "status": "planned",
+     "lat": 47.3195,
+     "lng": 8.547,
+     "time": "morning",
+     "notes": "Kilchberg, just outside Zurich — book a time slot ahead."
+    },
+    {
+     "id": "hm27-s-007",
+     "name": "Bellagio",
+     "kind": "city",
+     "day": "2027-02-21",
+     "order": 0,
+     "status": "planned",
+     "lat": 45.9853,
+     "lng": 9.2617,
+     "time": "morning",
+     "notes": "Ferry hopping day — the boats link Bellagio, Varenna and Menaggio; snowy Alps behind the lake."
+    },
+    {
+     "id": "hm27-s-008",
+     "name": "Varenna",
+     "kind": "city",
+     "day": "2027-02-21",
+     "order": 1,
+     "status": "planned",
+     "lat": 46.0106,
+     "lng": 9.2836,
+     "time": "midday"
+    },
+    {
+     "id": "hm27-s-009",
+     "name": "Menaggio",
+     "kind": "city",
+     "day": "2027-02-21",
+     "order": 2,
+     "status": "planned",
+     "lat": 46.0212,
+     "lng": 9.24,
+     "time": "afternoon"
+    },
+    {
+     "id": "hm27-s-010",
+     "name": "Como town",
+     "kind": "city",
+     "day": "2027-02-22",
+     "order": 0,
+     "status": "planned",
+     "lat": 45.8099,
+     "lng": 9.0852,
+     "time": "late morning",
+     "notes": "Lazy morning first. Duomo di Como and the lakefront."
+    },
+    {
+     "id": "hm27-s-011",
+     "name": "Brunate funicular",
+     "kind": "activity",
+     "day": "2027-02-22",
+     "order": 1,
+     "status": "planned",
+     "lat": 45.8126,
+     "lng": 9.0864,
+     "time": "afternoon",
+     "notes": "Funicular up to Brunate for lake and Alps views."
+    },
+    {
+     "id": "hm27-s-012",
+     "name": "Evening canal stroll",
+     "kind": "sight",
+     "day": "2027-02-23",
+     "order": 0,
+     "status": "planned",
+     "lat": 45.4371,
+     "lng": 12.3326,
+     "time": "evening",
+     "notes": "Wander the Grand Canal area after checking in."
+    },
+    {
+     "id": "hm27-s-013",
+     "name": "St Mark's Basilica",
+     "kind": "sight",
+     "day": "2027-02-24",
+     "order": 0,
+     "status": "planned",
+     "lat": 45.4345,
+     "lng": 12.3397,
+     "time": "morning",
+     "notes": "Book a skip-the-line slot."
+    },
+    {
+     "id": "hm27-s-014",
+     "name": "Doge's Palace",
+     "kind": "sight",
+     "day": "2027-02-24",
+     "order": 1,
+     "status": "planned",
+     "lat": 45.4337,
+     "lng": 12.3404,
+     "time": "late morning"
+    },
+    {
+     "id": "hm27-s-015",
+     "name": "Rialto Bridge",
+     "kind": "sight",
+     "day": "2027-02-24",
+     "order": 2,
+     "status": "planned",
+     "lat": 45.438,
+     "lng": 12.3359,
+     "time": "afternoon"
+    },
+    {
+     "id": "hm27-s-016",
+     "name": "Canals",
+     "kind": "sight",
+     "day": "2027-02-24",
+     "order": 3,
+     "status": "planned",
+     "lat": 45.4408,
+     "lng": 12.3155,
+     "time": "evening",
+     "notes": "Gondola or a vaporetto ride down the Grand Canal."
+    },
+    {
+     "id": "hm27-s-017",
+     "name": "Duomo (Florence Cathedral)",
+     "kind": "sight",
+     "day": "2027-02-25",
+     "order": 0,
+     "status": "planned",
+     "lat": 43.7731,
+     "lng": 11.256,
+     "time": "afternoon"
+    },
+    {
+     "id": "hm27-s-018",
+     "name": "Piazza della Signoria",
+     "kind": "sight",
+     "day": "2027-02-25",
+     "order": 1,
+     "status": "planned",
+     "lat": 43.7696,
+     "lng": 11.2558,
+     "time": "late afternoon"
+    },
+    {
+     "id": "hm27-s-019",
+     "name": "Ponte Vecchio",
+     "kind": "sight",
+     "day": "2027-02-25",
+     "order": 2,
+     "status": "planned",
+     "lat": 43.768,
+     "lng": 11.2531,
+     "time": "evening"
+    },
+    {
+     "id": "hm27-s-020",
+     "name": "Accademia or Uffizi",
+     "kind": "sight",
+     "day": "2027-02-26",
+     "order": 0,
+     "status": "planned",
+     "lat": 43.7768,
+     "lng": 11.2586,
+     "time": "morning",
+     "notes": "Pick one: Galleria dell'Accademia (Michelangelo's David) or the Uffizi Gallery. Book tickets ahead."
+    },
+    {
+     "id": "hm27-s-021",
+     "name": "Mercato Centrale",
+     "kind": "food",
+     "day": "2027-02-26",
+     "order": 1,
+     "status": "planned",
+     "lat": 43.7764,
+     "lng": 11.2533,
+     "time": "lunch",
+     "notes": "Food hall upstairs — lampredotto, pasta, Tuscan wine."
+    },
+    {
+     "id": "hm27-s-022",
+     "name": "Piazzale Michelangelo",
+     "kind": "sight",
+     "day": "2027-02-26",
+     "order": 2,
+     "status": "planned",
+     "lat": 43.7629,
+     "lng": 11.265,
+     "time": "sunset",
+     "notes": "Best view over Florence."
+    },
+    {
+     "id": "hm27-s-023",
+     "name": "Trevi Fountain",
+     "kind": "sight",
+     "day": "2027-02-27",
+     "order": 0,
+     "status": "planned",
+     "lat": 41.9009,
+     "lng": 12.4833,
+     "time": "afternoon"
+    },
+    {
+     "id": "hm27-s-024",
+     "name": "Pantheon",
+     "kind": "sight",
+     "day": "2027-02-27",
+     "order": 1,
+     "status": "planned",
+     "lat": 41.8986,
+     "lng": 12.4769,
+     "time": "late afternoon"
+    },
+    {
+     "id": "hm27-s-025",
+     "name": "Piazza Navona",
+     "kind": "sight",
+     "day": "2027-02-27",
+     "order": 2,
+     "status": "planned",
+     "lat": 41.8992,
+     "lng": 12.4731,
+     "time": "evening"
+    },
+    {
+     "id": "hm27-s-026",
+     "name": "Colosseum",
+     "kind": "sight",
+     "day": "2027-02-28",
+     "order": 0,
+     "status": "planned",
+     "lat": 41.8902,
+     "lng": 12.4922,
+     "time": "morning",
+     "notes": "One combined ticket covers the Colosseum, Roman Forum and Palatine Hill — book a time slot."
+    },
+    {
+     "id": "hm27-s-027",
+     "name": "Roman Forum",
+     "kind": "sight",
+     "day": "2027-02-28",
+     "order": 1,
+     "status": "planned",
+     "lat": 41.8925,
+     "lng": 12.4853,
+     "time": "midday"
+    },
+    {
+     "id": "hm27-s-028",
+     "name": "Palatine Hill",
+     "kind": "sight",
+     "day": "2027-02-28",
+     "order": 2,
+     "status": "planned",
+     "lat": 41.8894,
+     "lng": 12.4875,
+     "time": "afternoon"
+    },
+    {
+     "id": "hm27-s-029",
+     "name": "Vatican Museums",
+     "kind": "sight",
+     "day": "2027-03-01",
+     "order": 0,
+     "status": "planned",
+     "lat": 41.9065,
+     "lng": 12.4536,
+     "time": "morning",
+     "notes": "Book an early slot."
+    },
+    {
+     "id": "hm27-s-030",
+     "name": "Sistine Chapel",
+     "kind": "sight",
+     "day": "2027-03-01",
+     "order": 1,
+     "status": "planned",
+     "lat": 41.9029,
+     "lng": 12.4545,
+     "time": "late morning",
+     "notes": "At the end of the Vatican Museums route."
+    },
+    {
+     "id": "hm27-s-031",
+     "name": "St Peter's Basilica",
+     "kind": "sight",
+     "day": "2027-03-01",
+     "order": 2,
+     "status": "planned",
+     "lat": 41.9022,
+     "lng": 12.4539,
+     "time": "afternoon"
+    }
+   ],
+   "bookings": [
+    {
+     "id": "hm27-b-032",
+     "type": "flight",
+     "title": "Flight Chennai → Paris",
+     "start": "2027-02-16",
+     "end": "2027-02-17",
+     "from": "Chennai (MAA)",
+     "to": "Paris (CDG)",
+     "notes": "Overnight flight. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-033",
+     "type": "hotel",
+     "title": "Stay in Paris",
+     "start": "2027-02-17",
+     "end": "2027-02-19",
+     "notes": "2 nights. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-034",
+     "type": "train",
+     "title": "TGV Lyria Paris → Zurich",
+     "start": "2027-02-19",
+     "end": "2027-02-19",
+     "from": "Paris Gare de Lyon",
+     "to": "Zurich HB",
+     "notes": "~4 h. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-035",
+     "type": "hotel",
+     "title": "Stay in Zurich",
+     "start": "2027-02-19",
+     "end": "2027-02-20",
+     "notes": "1 night. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-036",
+     "type": "train",
+     "title": "Scenic train Zurich → Lake Como (Gotthard)",
+     "start": "2027-02-20",
+     "end": "2027-02-20",
+     "from": "Zurich HB",
+     "to": "Como / Varenna",
+     "notes": "Via the old Gotthard panorama line. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-037",
+     "type": "hotel",
+     "title": "Stay at Lake Como",
+     "start": "2027-02-20",
+     "end": "2027-02-23",
+     "notes": "3 nights. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-038",
+     "type": "train",
+     "title": "Train Lake Como → Venice",
+     "start": "2027-02-23",
+     "end": "2027-02-23",
+     "from": "Como",
+     "to": "Venezia Santa Lucia",
+     "notes": "Via Milan, ~3.5 h. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-039",
+     "type": "hotel",
+     "title": "Stay in Venice",
+     "start": "2027-02-23",
+     "end": "2027-02-25",
+     "notes": "2 nights. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-040",
+     "type": "train",
+     "title": "Train Venice → Florence",
+     "start": "2027-02-25",
+     "end": "2027-02-25",
+     "from": "Venezia Santa Lucia",
+     "to": "Firenze S.M.N.",
+     "notes": "~2 h. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-041",
+     "type": "hotel",
+     "title": "Stay in Florence",
+     "start": "2027-02-25",
+     "end": "2027-02-27",
+     "notes": "2 nights. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-042",
+     "type": "train",
+     "title": "Train Florence → Rome",
+     "start": "2027-02-27",
+     "end": "2027-02-27",
+     "from": "Firenze S.M.N.",
+     "to": "Roma Termini",
+     "notes": "~1.5 h. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-043",
+     "type": "hotel",
+     "title": "Stay in Rome",
+     "start": "2027-02-27",
+     "end": "2027-03-02",
+     "notes": "3 nights. To book — add the confirmation number and ticket when booked."
+    },
+    {
+     "id": "hm27-b-044",
+     "type": "flight",
+     "title": "Flight Rome → Chennai",
+     "start": "2027-03-02",
+     "end": "2027-03-02",
+     "from": "Rome (FCO)",
+     "to": "Chennai (MAA)",
+     "notes": "Return flight. To book — add the confirmation number and ticket when booked."
+    }
+   ],
+   "tips": [],
+   "journal": [],
+   "packing": [
+    {
+     "id": "hm27-p-045",
+     "text": "Passports",
+     "done": false
+    },
+    {
+     "id": "hm27-p-046",
+     "text": "Schengen visa",
+     "done": false
+    },
+    {
+     "id": "hm27-p-047",
+     "text": "Travel insurance",
+     "done": false
+    },
+    {
+     "id": "hm27-p-048",
+     "text": "Flight & train tickets",
+     "done": false
+    },
+    {
+     "id": "hm27-p-049",
+     "text": "Hotel bookings",
+     "done": false
+    },
+    {
+     "id": "hm27-p-050",
+     "text": "Euros + a few Swiss francs",
+     "done": false
+    },
+    {
+     "id": "hm27-p-051",
+     "text": "Forex / travel card",
+     "done": false
+    },
+    {
+     "id": "hm27-p-052",
+     "text": "Plug adapters (Swiss type J + European type C)",
+     "done": false
+    },
+    {
+     "id": "hm27-p-053",
+     "text": "Phone chargers & power bank",
+     "done": false
+    },
+    {
+     "id": "hm27-p-054",
+     "text": "Warm jacket",
+     "done": false
+    },
+    {
+     "id": "hm27-p-055",
+     "text": "Thermals",
+     "done": false
+    },
+    {
+     "id": "hm27-p-056",
+     "text": "Gloves, scarf & beanie",
+     "done": false
+    },
+    {
+     "id": "hm27-p-057",
+     "text": "Comfortable walking shoes",
+     "done": false
+    },
+    {
+     "id": "hm27-p-058",
+     "text": "Umbrella",
+     "done": false
+    },
+    {
+     "id": "hm27-p-059",
+     "text": "Medicines",
+     "done": false
+    },
+    {
+     "id": "hm27-p-060",
+     "text": "Toiletries",
+     "done": false
+    },
+    {
+     "id": "hm27-p-061",
+     "text": "Sunglasses",
+     "done": false
+    },
+    {
+     "id": "hm27-p-062",
+     "text": "Day bag",
+     "done": false
+    }
+   ],
+   "expenses": []
+  }
+ ]
+}

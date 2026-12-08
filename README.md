@@ -104,6 +104,7 @@ Open the URL on your phone. On iPhone, tap Safari's **Share** button and choose 
   - **🎫 Bookings:** stays, flights, trains, buses, cabs, ferries and tickets, with times, PNR (tap to copy), cost, location and the ticket itself (photo or PDF). With an AI key it can fill this in from the ticket or a pasted confirmation email.
   - **💡 Tips:** for the whole trip or a specific place, with who told you. It also shows related things people mentioned in your notes.
   - **📝 Journal:** updates with photos, tagged with where you were. Photos upload in the background, and updates show on the map.
+  - **⬆️ Import a trip file** (bottom of the Trips tab): load a ready-made itinerary, e.g. [`samples/honeymoon-feb-2027.trip.json`](samples/honeymoon-feb-2027.trip.json). Importing the same file again updates that trip without touching your journal or expenses. Settings → Import JSON also accepts these files.
   - **⋯ More:** packing checklist (one tap adds the usual essentials), expenses by category alongside what's already booked, trip dates, and **📤 Share itinerary** (day-by-day text with map links).
 - **Docs**: tap ＋, **📷 Snap** or attach a PDF, check the form Claude filled in, and save.
 - **Reimbursements**: Docs → **💸 Reimbursements** (also shown under *Heads up* on Home). Each claim has one-tap buttons for the next step: **Mark submitted** (with an optional reference number), then **Got paid** (enter the amount if it was less than you claimed) or **Rejected**. Filter by status or by who pays, and use **⬇ CSV** to export what's on screen.
