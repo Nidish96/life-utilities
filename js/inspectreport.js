@@ -1,7 +1,7 @@
 // Move-in condition report: A4 pages drawn on canvas (works with any language/emoji in your notes),
 // shared as one PDF, or as images. Summary + "needs attention" first, then every room with its photos.
 import { state } from './state.js';
-import { $, $$, esc, openSheet, toast, fmtDate } from './ui.js';
+import { $, $$, esc, openSheet, toast, fmtDate, today } from './ui.js';
 import { ROOM_TYPES, COND, stats } from './views/inspect.js';
 
 const PW = 1240, PH = 1754, M = 80; // A4 at 150 dpi
@@ -153,7 +153,7 @@ function renderSummary(insp, h) {
     g.fillStyle = C.ink; g.fillRect(sx, sy + 40, sw, 2);
     doc.text(`${label} — name, signature & date`, sx, sy + 50, { size: 16, color: C.muted, maxW: sw });
   }
-  doc.font(16); g.fillStyle = C.muted; g.textAlign = 'right'; g.fillText(`Generated ${fmtDate(new Date().toISOString().slice(0, 10))} · Life Utilities`, PW - M, PH - M + 20); g.textAlign = 'left';
+  doc.font(16); g.fillStyle = C.muted; g.textAlign = 'right'; g.fillText(`Generated ${fmtDate(today())} · Life Utilities`, PW - M, PH - M + 20); g.textAlign = 'left';
   return doc.pages;
 }
 

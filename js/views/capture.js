@@ -1,6 +1,6 @@
 // Smart capture ("Priya said she's craving ramen…") and bulk import of a big text dump.
 import { state, live, get, upsert, cfg } from '../state.js';
-import { $, $$, esc, setTitle, toast, catOptions, cat, CATS, today, go, fmtDate } from '../ui.js';
+import { $, $$, esc, setTitle, toast, catOptions, cat, CATS, today, go, fmtDate, isoDate } from '../ui.js';
 import { aiReady, aiName, modelFor, extractFacts, heuristicExtract } from '../ai.js';
 import { enqueue } from '../enrich.js';
 import { uploadRaw } from '../media.js';
@@ -38,7 +38,7 @@ function dupeHtml(it) {
   const m = it.match;
   if (!m) return '';
   const f = m.fact;
-  const when = f.createdAt ? ` · saved ${fmtDate(new Date(f.createdAt).toISOString().slice(0, 10))}` : '';
+  const when = f.createdAt ? ` · saved ${fmtDate(isoDate(f.createdAt))}` : '';
   if (m.level === 'conflict') return `<div class="dupe-note conflict">⚠️ Heads up: this clashes with <b>“${esc(f.title)}”</b> (${cat(f.category).e} ${esc(cat(f.category).l)})${when}.</div>`;
   const msg = m.batch ? `🔁 You already have <b>“${esc(f.title)}”</b> above.`
     : m.level === 'same' ? `🔁 Already saved: <b>“${esc(f.title)}”</b>${when}.`

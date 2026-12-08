@@ -1,7 +1,7 @@
 // Trips: plan day by day, keep bookings & tickets, tips people gave you, and update as you travel
 // (today view, "I'm here", journal with photos), with a map of everything. Works without AI.
 import { state, live, get, upsert, remove, cfg } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, fmtDate, fmtMoney, photoImg, hydrate, mapsLink, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, fmtMoney, photoImg, hydrate, mapsLink, go } from '../ui.js';
 import { uid } from '../storage.js';
 import { pickLocation, loadLeaflet } from '../geo.js';
 import { reverseGeocode, wikiSummary, aiReady, aiName, ask, parseJson } from '../ai.js';
@@ -22,7 +22,6 @@ const PACK = ['ID / passport', 'Tickets & booking copies', 'Phone charger', 'Pow
 
 /* ---------- small helpers ---------- */
 const kind = k => KINDS[k] || KINDS.other, btype = k => BTYPES[k] || BTYPES.other;
-const addDays = (d, n) => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 export function tripDays(t) {
   if (!t.start) return [];
   const out = [], end = t.end && t.end >= t.start ? t.end : t.start;
@@ -31,7 +30,8 @@ export function tripDays(t) {
 }
 export const tripState = t => { const n = today(); return !t.start ? 'idea' : n < t.start ? 'upcoming' : n > (t.end || t.start) ? 'past' : 'ongoing'; };
 const dayLabel = (t, d) => { const i = tripDays(t).indexOf(d); return `Day ${i + 1} · ${new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`; };
-const fmtWhen = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? s : d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: s.length > 10 ? 'numeric' : undefined, minute: s.length > 10 ? '2-digit' : undefined }); };
+// date-only strings get a local midnight, otherwise they'd be read as UTC
+const fmtWhen = s => { if (!s) return ''; const d = new Date(s.length === 10 ? s + 'T00:00' : s); return isNaN(d) ? s : d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: s.length > 10 ? 'numeric' : undefined, minute: s.length > 10 ? '2-digit' : undefined }); };
 const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng); return 2 * R * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2)); };
 const fmtKm = d => (d < 1 ? `${Math.round(d * 100) * 10} m` : `${d < 10 ? d.toFixed(1) : Math.round(d)} km`);
 const dirLink = p => (p?.lat ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}` : p?.address ? mapsLink({ q: p.address }) : p?.name ? mapsLink({ q: p.name }) : '');

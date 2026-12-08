@@ -1,7 +1,7 @@
 // Share one house as a single, easy-to-read page: an image (best for WhatsApp) or a PDF with clickable links,
 // plus a text caption with the Google Maps link. Everything is drawn here on a canvas, no server involved.
 import { state } from './state.js';
-import { $, $$, esc, openSheet, toast, fmtMoney, fmtDate } from './ui.js';
+import { $, $$, esc, openSheet, toast, fmtMoney, fmtDate, today } from './ui.js';
 
 const W = 1080, PAD = 56;
 const C = { bg: '#f7f3ec', card: '#ffffff', ink: '#1f1b16', muted: '#786f64', line: '#e9e1d5', accent: '#d9573b', soft: '#fbe5dd', yes: '#1d5e3f', no: '#8a2c22' };
@@ -203,7 +203,7 @@ async function render(h, ctx, opt) {
     links.push({ x: PAD, y, w: W - 2 * PAD, h: 60, url: h.listingUrl });
     y += 76;
   }
-  y += text(g, `Shared from Life Utilities · ${fmtDate(new Date().toISOString().slice(0, 10))}`, PAD, y + 6, { size: 20, color: C.muted }) + PAD;
+  y += text(g, `Shared from Life Utilities · ${fmtDate(today())}`, PAD, y + 6, { size: 20, color: C.muted }) + PAD;
   // crop to content
   const out = document.createElement('canvas'); out.width = W; out.height = Math.ceil(y);
   out.getContext('2d').drawImage(cv, 0, 0);

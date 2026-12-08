@@ -1,14 +1,13 @@
 // My home: the place you moved into. Rent, recurring upkeep, repairs (seeded from the move-in inspection),
 // useful contacts, and calendar reminders. All offline; due items surface on the Home page.
 import { live, get, upsert, remove } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, fmtDate, fmtMoney, daysFromToday, photoImg, hydrate, download, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, fmtMoney, daysFromToday, photoImg, hydrate, download, go } from '../ui.js';
 import { uid } from '../storage.js';
 import { inspectionFor } from './inspect.js';
 
 export const myHome = () => live('homes').find(h => h.active);
 export const homeHouse = () => { const m = myHome(); return m && get('houses', m.houseId); };
 
-const addDays = (d, n) => { const x = new Date((d || today()) + 'T00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 const ym = d => (d || today()).slice(0, 7);
 const everyLabel = n => (n % 365 === 0 ? (n === 365 ? 'Every year' : `Every ${n / 365} years`) : n % 30 === 0 ? (n === 30 ? 'Every month' : `Every ${n / 30} months`) : n % 7 === 0 ? (n === 7 ? 'Every week' : `Every ${n / 7} weeks`) : `Every ${n} days`);
 const dueText = n => (n === null ? '' : n < 0 ? `${-n} day${n === -1 ? '' : 's'} overdue` : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`);
