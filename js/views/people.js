@@ -8,6 +8,7 @@ import { enqueue } from '../enrich.js';
 import { aiReady, aiName, planIdeas } from '../ai.js';
 import { renderCapture } from './capture.js';
 import { wantsOf } from './watch.js';
+import { guestListsFor, RSVP } from './lists.js';
 
 /* ---------------- list ---------------- */
 export function peopleList(view) {
@@ -228,7 +229,7 @@ function ago(ts) {
 function overviewTab(el, p) {
   const fs = live('facts').filter(f => f.personId === p.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const mems = live('memories').filter(m => m.personIds?.includes(p.id)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (!fs.length && !mems.length) { el.innerHTML = `<div class="empty">Nothing saved for ${esc(p.name)} yet. Tap ＋ and type what they told you — this page turns it into a little portrait.</div>`; return; }
+  if (!fs.length && !mems.length && !guestListsFor(p.id).length && !wantsOf(p.id).length) { el.innerHTML = `<div class="empty">Nothing saved for ${esc(p.name)} yet. Tap ＋ and type what they told you — this page turns it into a little portrait.</div>`; return; }
   const first = esc(p.name.split(' ')[0]);
   const likes = fs.filter(f => f.category !== 'dislike');
   const avoid = fs.filter(f => f.category === 'dislike');
@@ -248,6 +249,7 @@ function overviewTab(el, p) {
     byCat.length && ['✨', `Mostly into ${listJoin(byCat.slice(0, 3).map(([c]) => `${cat(c).e} ${esc(cat(c).l.toLowerCase())}`))}`],
     favs.length && ['💛', `Loves ${listJoin(favs.map(factLink))}`],
     dreams.length && ['🌠', `Dreams of ${listJoin(dreams.map(factLink))}`],
+    guestListsFor(p.id).length && ['💌', `On ${guestListsFor(p.id).map(({ l, i }) => `<a href="#/l/${l.id}">${esc(l.title)}</a> (${RSVP[i.status || 'invited'].e} ${RSVP[i.status || 'invited'].l.toLowerCase()})`).join(', ')}`],
     wantsOf(p.id).length && ['🍿', `Wants to watch ${listJoin(wantsOf(p.id).slice(0, 3).map(w => esc(w.title)))}${wantsOf(p.id).length > 3 ? '…' : ''} · <a href="#/watch?with=${p.id}">pick something to watch together →</a>`],
     gifts.length && ['🎁', `${gifts.length} gift idea${gifts.length === 1 ? '' : 's'} waiting: ${listJoin(gifts.slice(0, 3).map(factLink))}${gifts.length > 3 ? '…' : ''}`],
     avoid.length && ['🚫', `<b>Avoid</b> ${listJoin(avoid.map(factLink))}`],

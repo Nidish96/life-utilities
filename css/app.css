@@ -281,6 +281,36 @@ img.broken { opacity: .3; }
 .rtiles .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .pdfthumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
 
+/* ---------- lists ---------- */
+.lists-h { margin: 0; } .lists-h .section { margin-bottom: 8px; }
+.lists-home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.list-mini { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
+.list-mini b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-mini.new { border-style: dashed; background: transparent; box-shadow: none; }
+.list-e { font-size: 22px; } .list-e.big { font-size: 34px; }
+.list-card.archived { opacity: .6; }
+.list-head h2 { margin: 0; }
+.kind-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kind-pick .card { margin: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; gap: 4px; }
+.kind-pick .card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.emoji-pick { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.emoji-pick button { font-size: 20px; width: 40px; height: 40px; border-radius: 10px; border: 2px solid transparent; background: var(--bg); cursor: pointer; }
+.emoji-pick button.on { border-color: var(--accent); }
+.rsvp-sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px; }
+.rsvp-box { font: inherit; background: none; border: 2px solid transparent; border-radius: 12px; padding: 6px 2px; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rsvp-box b { font-size: 22px; color: var(--rc); } .rsvp-box small { font-size: 10.5px; color: var(--muted); text-align: center; }
+.rsvp-box.on { border-color: var(--rc); background: var(--bg); }
+.quick-add { margin: 8px 0; }
+.ppl-quick { margin-top: 0; } .ppl-quick .chip { font-size: 13px; padding: 4px 10px; }
+.list-items { padding: 4px 12px; }
+.li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); } .li:last-child { border-bottom: 0; }
+.li .check { margin: 0; } .li.done span { text-decoration: line-through; color: var(--muted); }
+.li-t { cursor: pointer; } .li-t a.plain { color: inherit; text-decoration: none; font-weight: 600; }
+.party { display: flex; align-items: center; gap: 2px; } .party button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; padding: 0; }
+.party button:disabled { opacity: .3; } .party small { min-width: 30px; text-align: center; }
+.rsvp { font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; border: 1px solid var(--rc); color: var(--rc); background: transparent; border-radius: 99px; padding: 5px 10px; cursor: pointer; }
+.rsvp-pick .btn { justify-content: flex-start; }
+
 /* ---------- trips ---------- */
 .tabbar a { font-size: 10.5px; }
 .trip-card { display: flex; gap: 12px; padding: 10px; }

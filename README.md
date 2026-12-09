@@ -106,6 +106,10 @@ Open the URL on your phone. On iPhone, tap Safari's **Share** button and choose 
   - **📝 Journal:** updates with photos, tagged with where you were. Photos upload in the background, and updates show on the map.
   - **⬆️ Import a trip file** (bottom of the Trips tab): load a ready-made itinerary, e.g. [`samples/honeymoon-feb-2027.trip.json`](samples/honeymoon-feb-2027.trip.json). Importing the same file again updates that trip without touching your journal or expenses. Settings → Import JSON also accepts these files.
   - **⋯ More:** packing checklist (one tap adds the usual essentials), expenses by category alongside what's already booked, trip dates, and **📤 Share itinerary** (day-by-day text with map links).
+- **📋 Lists** (Home → *Lists*, or *All lists*): quick lists you keep.
+  - **Guest lists:** who you've invited, each with an RSVP (📝 To invite → ✉️ Invited → ✅ Coming / 🤔 Maybe / ❌ Can't come) and a party size. A summary shows the counts and the headcount (with and without maybes); tap a box to filter. Add guests by typing or pasting names ("Meera, Arjun +1, Ramesh (3)"), or tap the name buttons. Names are linked to your People (nicknames work), duplicates are caught, and each person's Overview shows the lists they're on.
+  - **Checklists:** shopping, to-dos, things to bring. Paste several lines at once, tick things off, clear ticked items or untick all.
+  - **⋯ menu:** share as text, rename, change the emoji, date and place, pin to Home, duplicate (a copied guest list resets everyone to "to invite"), archive, delete.
 - **Docs**: tap ＋, **📷 Snap** or attach a PDF, check the form Claude filled in, and save.
 - **Reimbursements**: Docs → **💸 Reimbursements** (also shown under *Heads up* on Home). Each claim has one-tap buttons for the next step: **Mark submitted** (with an optional reference number), then **Got paid** (enter the amount if it was less than you claimed) or **Rejected**. Filter by status or by who pays, and use **⬇ CSV** to export what's on screen.
 
@@ -141,6 +145,7 @@ js/inspectreport.js   move-in condition report (A4 pages → PDF / images)
 js/geo.js             map links & coordinates, place search, pick-on-map
 js/views/ask.js       'Plan something' (offline plans + optional AI with your saved context)
 js/views/myhome.js    My home: rent, upkeep, repairs, contacts, calendar reminders
+js/views/lists.js     quick lists: checklists and guest lists with RSVPs
 js/views/trips.js     trips: itinerary, today mode, map, bookings & tickets, tips, journal, packing, expenses
 js/lock.js            app lock screen (passcode, Face ID / fingerprint, auto-lock)
 js/views/*.js         home, people, capture/import, houses, docs, reimbursements, settings
