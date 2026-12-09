@@ -3,6 +3,7 @@ import { $, $$, esc, setTitle, avatarHtml, daysUntil, daysFromToday, fmtDate, ph
 import { renderCapture } from './capture.js';
 import { askCard, bindAskCard } from './ask.js';
 import { tripHomeCard } from './trips.js';
+import { listsHomeSection, bindListsHome } from './lists.js';
 import { myHome, homeHouse, homeAlerts } from './myhome.js';
 import { claimsSummaryCard, openClaims, deadlineIn } from './reimb.js';
 import { INTENTS, setRerender, editMemory } from './people.js';
@@ -43,6 +44,7 @@ export function home(view) {
       ${warr.map(d => `<a class="card row" href="#/d/${d.id}">🛡️ <span class="grow">${esc(d.title)}</span><small>warranty ends ${fmtDate(d.warrantyUntil)}</small></a>`).join('')}
       ${follow.map(d => `<a class="card row" href="#/d/${d.id}">🩺 <span class="grow">${esc(d.title)}</span><small>follow-up ${fmtDate(d.followUp)}</small></a>`).join('')}` : ''}
     ${mems.length ? `<h3 class="section">Memories</h3><div class="hscroll">${mems.map(m => `<button class="memthumb" data-mem="${m.id}">${photoImg(m.photos[0], 'mt')}<small>${esc(m.title || fmtDate(m.date))}</small></button>`).join('')}</div>` : ''}
+    ${listsHomeSection()}
     <div class="tiles">
       <a class="card tile" href="#/people"><b>${people.length}</b><small>people</small></a>
       <a class="card tile" href="#/houses"><b>${houses.length}</b><small>houses in play</small></a>
@@ -51,6 +53,7 @@ export function home(view) {
     </div>`;
   renderCapture($('#home-cap'), { onSaved: () => {} });
   bindAskCard(view);
+  bindListsHome(view);
   $('#spin-rand')?.addEventListener('click', () => { const s = $('#spin-p'); s.selectedIndex = Math.floor(Math.random() * s.options.length); });
   $('#spin-watch')?.addEventListener('click', () => go(`#/watch?with=${$('#spin-p').value}`));
   $$('[data-i]', view).forEach(b => b.onclick = () => go(`#/p/${$('#spin-p').value}/plan?i=${b.dataset.i}`));

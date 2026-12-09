@@ -15,6 +15,7 @@ import { inspectPage, roomPage } from './views/inspect.js';
 import { askPage } from './views/ask.js';
 import { myHomePage } from './views/myhome.js';
 import { tripsList, tripPage } from './views/trips.js';
+import { listsPage, listPage } from './views/lists.js';
 import { welcome, settingsPage } from './views/settings.js';
 
 const routes = [
@@ -39,6 +40,8 @@ const routes = [
   [/^\/ask$/, askPage, 'home'],
   [/^\/myhome$/, myHomePage, 'houses'],
   [/^\/trips$/, tripsList, 'trips'],
+  [/^\/lists$/, listsPage, 'home'],
+  [/^\/l\/([^/]+)$/, listPage, 'home'],
   [/^\/t\/([^/]+)(?:\/(\w+))?$/, tripPage, 'trips'],
   [/^\/settings$/, settingsPage, ''],
 ];
