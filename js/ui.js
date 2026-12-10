@@ -59,6 +59,22 @@ export function openSheet(html, { onClose, wide } = {}) {
   return { el: $('.sheet-body', wrap), close };
 }
 
+// A toast with an Undo button. onExpire runs if it wasn't undone (e.g. to clean up files).
+export function undoToast(msg, onUndo, ms = 7000, onExpire) {
+  document.querySelectorAll('.toast.undo').forEach(t => t.dispatchEvent(new Event('expire')));
+  const t = document.createElement('div');
+  t.className = 'toast undo';
+  t.innerHTML = `<span>${esc(msg)}</span><button>Undo</button>`;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  let done = false;
+  const end = undo => { if (done) return; done = true; clearTimeout(timer); t.classList.remove('show'); setTimeout(() => t.remove(), 300); if (undo) onUndo?.(); else onExpire?.(); };
+  const timer = setTimeout(() => end(false), ms);
+  t.querySelector('button').onclick = () => end(true);
+  t.addEventListener('expire', () => end(false));
+}
+export const moreBtn = '<button class="card-more" data-more aria-label="More actions" title="More">⋯</button>';
+
 export function confirmDlg(msg, yes = 'Delete') {
   return new Promise(res => {
     const s = openSheet(`<p class="lead">${esc(msg)}</p><div class="row"><button class="btn grow" data-a="no">Cancel</button><button class="btn danger grow" data-a="yes">${esc(yes)}</button></div>`, { onClose: () => res(false) });

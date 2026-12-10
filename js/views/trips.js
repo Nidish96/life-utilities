@@ -1,7 +1,7 @@
 // Trips: plan day by day, keep bookings & tickets, tips people gave you, and update as you travel
 // (today view, "I'm here", journal with photos), with a map of everything. Works without AI.
 import { state, live, get, upsert, remove, cfg } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, fmtMoney, photoImg, hydrate, mapsLink, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, fmtMoney, photoImg, hydrate, mapsLink, go, moreBtn } from '../ui.js';
 import { uid } from '../storage.js';
 import { pickLocation, loadLeaflet } from '../geo.js';
 import { reverseGeocode, wikiSummary, aiReady, aiName, ask, parseJson } from '../ai.js';
@@ -50,7 +50,7 @@ export function tripsList(view) {
   view.innerHTML = `${all.map(t => {
     const st = tripState(t), n = tripDays(t).length;
     const dIn = t.start ? Math.round((new Date(t.start + 'T00:00') - new Date(today() + 'T00:00')) / 864e5) : null;
-    return `<a class="card trip-card ${st}" href="#/t/${t.id}">${t.cover ? `<img class="trip-cover" src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer">` : '<div class="trip-cover none">✈️</div>'}
+    return `<a class="card trip-card ${st}" href="#/t/${t.id}" data-menu="trips:${t.id}">${moreBtn}${t.cover ? `<img class="trip-cover" src="${esc(t.cover)}" alt="" referrerpolicy="no-referrer">` : '<div class="trip-cover none">✈️</div>'}
       <div class="trip-info"><b>${esc(t.title)}</b><small class="muted">${esc(t.destination || '')}${t.start ? ` · ${fmtDate(t.start)}${n > 1 ? ` – ${fmtDate(t.end)}` : ''}` : ''}</small>
       <span class="trip-badge">${st === 'ongoing' ? `🟢 Day ${tripDays(t).indexOf(today()) + 1} of ${n}` : st === 'upcoming' ? `⏳ in ${dIn} day${dIn === 1 ? '' : 's'}` : st === 'past' ? '✓ Done' : '💭 Idea'}</span>
       <small class="muted">${(t.stops || []).length} places · ${(t.bookings || []).length} bookings${(t.tips || []).length ? ` · ${(t.tips || []).length} tips` : ''}</small></div></a>`;
@@ -86,7 +86,7 @@ export async function importTrips(j) {
   return ids;
 }
 
-function editTrip(t, done) {
+export function editTrip(t, done) {
   const isNew = !t; t = t || { title: '', destination: '', start: '', end: '' };
   const s = openSheet(`<h3>${isNew ? 'New trip' : 'Trip details'}</h3>
     <label>Where to?<input id="tr-dest" value="${esc(t.destination)}" placeholder="e.g. Goa, Kerala, Japan"></label>
@@ -177,7 +177,7 @@ function stopRow(t, s, i, n) {
     <span class="stop-mv"><button data-mv="${s.id}" data-dir="-1" ${i ? '' : 'disabled'}>▲</button><button data-mv="${s.id}" data-dir="1" ${i < n - 1 ? '' : 'disabled'}>▼</button></span></div>`;
 }
 
-function editStop(tripId, stopId, day = '') {
+export function editStop(tripId, stopId, day = '') {
   const t = fresh(tripId), isNew = !stopId;
   const s = isNew ? { name: '', kind: 'sight', day, time: '', notes: '', status: 'planned' } : t.stops.find(x => x.id === stopId);
   const tips = (t.tips || []).filter(x => x.stopId === s.id);
@@ -220,7 +220,7 @@ function editStop(tripId, stopId, day = '') {
 }
 
 /* ---------- on the trip: where am I ---------- */
-function imHere(tripId) {
+export function imHere(tripId) {
   if (!navigator.geolocation) return toast('Location not available on this device');
   toast('Finding you…');
   navigator.geolocation.getCurrentPosition(async pos => {
@@ -442,7 +442,7 @@ function journalTab(el, t) {
   $$('[data-jdel]', el).forEach(b => b.onclick = async () => { if (!(await confirmDlg('Delete this update and its photos?'))) return; const x = fresh(t.id); const j = x.journal.find(y => y.id === b.dataset.jdel); deletePhotos(j?.photos); x.journal = x.journal.filter(y => y.id !== b.dataset.jdel); saveTrip(x); rerender(); });
   hydrate(el);
 }
-function addJournal(tripId, { here = null } = {}) {
+export function addJournal(tripId, { here = null } = {}) {
   let loc = here, files = [];
   const sh = openSheet(`<h3>📝 Trip update</h3>
     <textarea id="jr-t" rows="4" placeholder="What happened? e.g. Sunset at Chapora fort — worth the climb!"></textarea>

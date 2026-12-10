@@ -1,7 +1,7 @@
 // Watchlist: movies & shows you or people you know want to watch, and "what should we watch?" suggestions.
 // Works without AI: details come from TVmaze (shows) and the iTunes catalogue (movies), suggestions are scored locally.
 import { live, get, upsert, remove } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, fmtDate, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, fmtDate, go, moreBtn } from '../ui.js';
 import { findMatch, keywords } from '../match.js';
 import { aiReady, aiName, ask, parseJson, wikiSummary } from '../ai.js';
 
@@ -183,13 +183,13 @@ export function watchPage(view, q = {}) {
 }
 
 const poster = (w, cls = 'wposter') => (w.poster ? `<img class="${cls}" src="${esc(w.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="${cls} none">${w.kind === 'show' ? '📺' : '🎬'}</span>`);
-const card = w => `<button class="card wcard" data-wid="${w.id}">${poster(w)}
+const card = w => `<div class="card wcard" data-wid="${w.id}" role="button" tabindex="0" data-menu="watch:${w.id}">${moreBtn}${poster(w)}
   <span class="grow"><b>${esc(w.title)}</b>
     <span class="small muted">${[KIND[w.kind], w.year, fmtRun(w.runtime), (w.genres || []).slice(0, 2).join(', ')].filter(Boolean).map(esc).join(' · ')}</span>
     ${w.status === 'watched'
       ? `<span class="small">✓ Watched ${w.watchedOn ? fmtDate(w.watchedOn) : ''}${(w.watchedBy || []).filter(id => id !== ME).length ? ' with ' + esc(listJoin(w.watchedBy.filter(id => id !== ME).map(firstOf))) : ''}${w.rating ? ' · ' + '★'.repeat(w.rating) : ''}</span>`
       : `<span class="small">${w.wantedBy.length ? '💛 ' + esc(listJoin(w.wantedBy.map(firstOf))) : ''}${w.platform ? ` · 📡 ${esc(w.platform)}` : ''}</span>`}
-  </span></button>`;
+  </span></div>`;
 
 /* ---------- add ---------- */
 export function addTitle(preset = {}, done) {

@@ -281,6 +281,19 @@ img.broken { opacity: .3; }
 .rtiles .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .pdfthumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
 
+/* ---------- ＋ menu, card menus, undo ---------- */
+.qa-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.qa { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 6px; cursor: pointer; min-width: 0; }
+.qa span { font-size: 26px; } .qa b { font-size: 13px; line-height: 1.2; } .qa small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.qa:active { transform: scale(.97); }
+[data-menu] { -webkit-touch-callout: none; position: relative; }
+.card[data-menu]:has(> .card-more) { padding-right: 38px; }
+.card-more { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; z-index: 2; }
+.card-more:hover, .card-more:focus-visible { background: var(--bg); }
+.toast.undo { display: flex; align-items: center; gap: 14px; pointer-events: auto; padding: 8px 8px 8px 16px; }
+.toast.undo button { font: inherit; font-weight: 700; color: #ffb199; background: none; border: 0; padding: 6px 10px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .toast.undo button { color: var(--accent); } }
+
 /* ---------- notes & minutes ---------- */
 .note-ed { display: grid; gap: 6px; }
 .note-title { font-size: 20px; font-weight: 700; border: 0; background: transparent; padding: 4px 0; }
