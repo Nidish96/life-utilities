@@ -4,6 +4,7 @@ import { $, $$, esc, setTitle, toast, confirmDlg, download, today, go } from '..
 import { connectDrive, startLocal } from '../connect.js';
 import { testKey, provider } from '../ai.js';
 import { lockSettingsHtml, wireLockSettings } from '../lock.js';
+import { signatureSettingsHtml, drawSignature } from '../sign.js';
 
 export function welcome(view) {
   setTitle('Life Utilities');
@@ -78,6 +79,10 @@ export async function settingsPage(view) {
       <p class="small">${count} records. Export downloads everything except photos as one JSON file. Import merges a backup into what's here.</p>
       <div class="row wrap"><button class="btn" id="s-export">⬇ Export JSON</button><label class="btn">⬆ Import JSON<input type="file" id="s-import" accept=".json,application/json" hidden></label></div>
     </div>
+    <div class="card" id="s-sig">
+      <h3>✍️ My signature</h3>
+      ${await signatureSettingsHtml()}
+    </div>
     <div class="card" id="s-lock">
       <h3>🔒 App lock</h3>
       ${await lockSettingsHtml()}
@@ -89,6 +94,7 @@ export async function settingsPage(view) {
     </div>`;
 
   wireLockSettings($('#s-lock'), () => settingsPage(view));
+  $('#sig-draw')?.addEventListener('click', () => drawSignature(() => settingsPage(view)));
   $('#s-reconnect')?.addEventListener('click', async () => { try { await connectDrive(); toast('Connected'); settingsPage(view); } catch (e) { toast(e.message, 5000); } });
   $('#s-todrive')?.addEventListener('click', async () => {
     const cid = $('#s-cid').value.trim(); if (cid) setLocal('clientId', cid);

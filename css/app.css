@@ -281,6 +281,31 @@ img.broken { opacity: .3; }
 .rtiles .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .pdfthumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
 
+/* ---------- signing ---------- */
+.sigpad-wrap { position: relative; height: min(46vh, 300px); border: 2px dashed var(--line); border-radius: 14px; background: #fff; margin: 6px 0; touch-action: none; }
+.sigpad-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.sig-line { position: absolute; left: 8%; right: 8%; bottom: 26%; border-bottom: 1.5px solid #c9c0b3; pointer-events: none; }
+.sig-x { position: absolute; left: 6%; bottom: 27%; color: #b9ad9c; font-size: 18px; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 500px) { .sigpad-wrap { height: 58vh; } }
+.sig-prev { max-width: 220px; max-height: 90px; background: #fff; border-radius: 10px; padding: 6px; border: 1px solid var(--line); display: block; margin-bottom: 8px; }
+.signer { position: fixed; inset: 0; z-index: 70; background: #2b2722; color: #fff; display: flex; flex-direction: column; }
+.sg-top { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; }
+.sg-top small { opacity: .75; }
+.sg-pick { display: flex; gap: 6px; overflow-x: auto; padding: 0 12px 6px; } .sg-pick:empty { display: none; } .sg-pick .chip { flex: none; }
+.sg-body { flex: 1; overflow: auto; padding: 8px 12px; display: grid; place-items: start center; }
+.sg-page { position: relative; width: min(100%, 720px); background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.4); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sg-img { width: 100%; display: block; pointer-events: none; }
+.sg-stamp { position: absolute; outline: 2px dashed rgba(217, 87, 59, .85); outline-offset: 2px; cursor: move; touch-action: none; }
+.sg-stamp img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.sg-rs { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; cursor: nwse-resize; touch-action: none; }
+.sg-hint { text-align: center; opacity: .75; padding: 4px 12px; }
+.sg-bar { background: var(--card); color: var(--ink); padding: 10px 12px calc(10px + var(--safe-b)); border-radius: 16px 16px 0 0; }
+.sg-bar .chips { margin-top: 0; }
+.signed-card .docimg { max-height: 50vh; object-fit: contain; }
+.sign-bar { margin: 4px 0 10px; }
+.sig-ok { color: #1d5e3f; font-weight: 600; } .sig-need { color: var(--warn); font-weight: 600; }
+.cp-list { max-height: 45vh; overflow: auto; margin: 6px 0; } .cp-list .check { padding: 6px 0; border-bottom: 1px solid var(--line); margin: 0; }
+
 /* ---------- ＋ menu, card menus, undo ---------- */
 .qa-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 12px; }
 .qa { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 6px; cursor: pointer; min-width: 0; }
