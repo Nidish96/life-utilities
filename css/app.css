@@ -281,6 +281,27 @@ img.broken { opacity: .3; }
 .rtiles .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .pdfthumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
 
+/* ---------- notes & minutes ---------- */
+.note-ed { display: grid; gap: 6px; }
+.note-title { font-size: 20px; font-weight: 700; border: 0; background: transparent; padding: 4px 0; }
+.note-title:focus { box-shadow: none; border-bottom: 2px solid var(--accent); border-radius: 0; }
+#ne-body { min-height: 240px; line-height: 1.5; font-size: 16px; }
+.note-tools { margin: 4px 0 0; }
+.btn.rec { background: var(--danger); color: #fff; }
+.chip.att { display: inline-flex; align-items: center; gap: 6px; }
+.chip.att button { background: none; border: 0; color: inherit; cursor: pointer; padding: 0; font-size: 12px; opacity: .8; }
+.summary { border-left: 4px solid var(--accent); }
+.li.act { align-items: flex-start; } .li.act input { margin-top: 3px; }
+.li.act.done span span, .act.done > span > span:first-child { text-decoration: line-through; color: var(--muted); }
+.li.act.moved { opacity: .6; }
+.ne-actf { display: grid; gap: 6px; margin-top: 8px; } .ne-actf input[type=date] { width: 150px; flex: none; }
+.note-card { display: flex; gap: 12px; align-items: flex-start; }
+.note-card .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.note-e { font-size: 24px; }
+.note-snip { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+label.check.act { align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); margin: 0; }
+label.check.act:last-child { border-bottom: 0; }
+
 /* ---------- lists ---------- */
 .lists-h { margin: 0; } .lists-h .section { margin-bottom: 8px; }
 .lists-home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

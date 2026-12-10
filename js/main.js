@@ -16,6 +16,7 @@ import { askPage } from './views/ask.js';
 import { myHomePage } from './views/myhome.js';
 import { tripsList, tripPage } from './views/trips.js';
 import { listsPage, listPage } from './views/lists.js';
+import { notesPage, notePage } from './views/notes.js';
 import { welcome, settingsPage } from './views/settings.js';
 
 const routes = [
@@ -41,6 +42,8 @@ const routes = [
   [/^\/myhome$/, myHomePage, 'houses'],
   [/^\/trips$/, tripsList, 'trips'],
   [/^\/lists$/, listsPage, 'home'],
+  [/^\/notes$/, notesPage, 'home'],
+  [/^\/n\/([^/]+)$/, notePage, 'home'],
   [/^\/l\/([^/]+)$/, listPage, 'home'],
   [/^\/t\/([^/]+)(?:\/(\w+))?$/, tripPage, 'trips'],
   [/^\/settings$/, settingsPage, ''],
@@ -147,7 +150,7 @@ on('remote-change', () => {
   const a = document.activeElement;
   if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; // don't wipe a form you're typing in
   if (document.querySelector('.sheet-wrap')) return;
-  if (/^#\/(h|d)\/(new|[^/]+\/edit)/.test(location.hash) || /\/inspect\//.test(location.hash)) return;
+  if (/^#\/(h|d)\/(new|[^/]+\/edit)/.test(location.hash) || /\/inspect\//.test(location.hash) || document.querySelector('#ne-body')) return; // never redraw a note you're writing (but do draw it once data has loaded)
   route();
 });
 window.addEventListener('hashchange', route);

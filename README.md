@@ -110,6 +110,17 @@ Open the URL on your phone. On iPhone, tap Safari's **Share** button and choose 
   - **Guest lists:** who you've invited, each with an RSVP (📝 To invite → ✉️ Invited → ✅ Coming / 🤔 Maybe / ❌ Can't come) and a party size. A summary shows the counts and the headcount (with and without maybes); tap a box to filter. Add guests by typing or pasting names ("Meera, Arjun +1, Ramesh (3)"), or tap the name buttons. Names are linked to your People (nicknames work), duplicates are caught, and each person's Overview shows the lists they're on.
   - **Checklists:** shopping, to-dos, things to bring. Paste several lines at once, tick things off, clear ticked items or untick all.
   - **⋯ menu:** share as text, rename, change the emoji, date and place, pin to Home, duplicate (a copied guest list resets everyone to "to invite"), archive, delete.
+- **📝 Notes & meeting minutes** (Home → *Notes*): tap **🗓️ Meeting minutes** during a meeting. Date and time are filled in. Add where, and the attendees (tap your People or type names; nicknames work). Then type, or **🎤 Dictate**, in the big notes box. It saves as you type, even if you leave the page mid-sentence.
+  - **Shorthand while you type:**
+    - `Action: send the quote @Ramesh by Friday`
+    - `[ ] book the plumber - tomorrow`
+    - `Varshu to share the paint shades next week`
+    - `Decision: go with the white tiles`
+
+    **⇣ Pull out actions & decisions** turns these into action items (with who and when) and decisions. With an AI key, **✨ Tidy into minutes** also writes a summary.
+  - Tick action items as they're done. **↪︎ Follow-up meeting** starts the next one with the same people and moves the unfinished items across. **📤 Share** sends formatted minutes.
+  - **All notes → ✅ Action items** shows everything open across meetings. Items due today or tomorrow (or overdue) appear under Home → *Heads up*, and a person's Overview shows the items assigned to them.
+  - Plain **📝 Notes** are also there for anything else, with search.
 - **Docs**: tap ＋, **📷 Snap** or attach a PDF, check the form Claude filled in, and save.
 - **Reimbursements**: Docs → **💸 Reimbursements** (also shown under *Heads up* on Home). Each claim has one-tap buttons for the next step: **Mark submitted** (with an optional reference number), then **Got paid** (enter the amount if it was less than you claimed) or **Rejected**. Filter by status or by who pays, and use **⬇ CSV** to export what's on screen.
 
@@ -145,6 +156,7 @@ js/inspectreport.js   move-in condition report (A4 pages → PDF / images)
 js/geo.js             map links & coordinates, place search, pick-on-map
 js/views/ask.js       'Plan something' (offline plans + optional AI with your saved context)
 js/views/myhome.js    My home: rent, upkeep, repairs, contacts, calendar reminders
+js/views/notes.js     notes & meeting minutes: autosave, dictation, actions/decisions, follow-ups
 js/views/lists.js     quick lists: checklists and guest lists with RSVPs
 js/views/trips.js     trips: itinerary, today mode, map, bookings & tickets, tips, journal, packing, expenses
 js/lock.js            app lock screen (passcode, Face ID / fingerprint, auto-lock)
