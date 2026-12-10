@@ -1,7 +1,7 @@
 // Quick lists: checklists (tick things off) and guest lists (who you invited, RSVPs, headcount).
 // Names added to a guest list are linked to your People (by name or nickname).
 import { live, get, upsert, remove } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, fmtDate, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, fmtDate, go, moreBtn } from '../ui.js';
 import { uid } from '../storage.js';
 
 export const RSVP = {
@@ -46,7 +46,7 @@ export function listsPage(view) {
     <button class="fab" id="ls-new" aria-label="New list">＋</button>`;
   $('#ls-new').onclick = () => newList();
 }
-const card = l => `<a class="card row list-card ${l.archived ? 'archived' : ''}" href="#/l/${l.id}"><span class="list-e">${l.emoji || KINDS[l.kind]?.e || '📋'}</span>
+const card = l => `<a class="card row list-card ${l.archived ? 'archived' : ''}" href="#/l/${l.id}" data-menu="lists:${l.id}">${moreBtn}<span class="list-e">${l.emoji || KINDS[l.kind]?.e || '📋'}</span>
   <span class="grow"><b>${esc(l.title)}</b>${l.pinned ? ' <small>📌</small>' : ''}<br><small class="muted">${esc(summary(l))}${l.date ? ` · ${fmtDate(l.date)}` : ''}</small></span><span class="muted">›</span></a>`;
 
 export function newList(preset = {}) {
@@ -196,7 +196,7 @@ function shareList(l) {
 export function listsHomeSection() {
   const pinned = lists().filter(l => l.pinned && !l.archived).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 4);
   return `<div class="row lists-h"><h3 class="section grow">Lists</h3><a class="small" href="#/lists">All lists ›</a></div>
-    <div class="lists-home">${pinned.map(l => `<a class="card list-mini" href="#/l/${l.id}"><span class="list-e">${l.emoji || '📋'}</span><b>${esc(l.title)}</b><small class="muted">${esc(summary(l))}</small></a>`).join('')}
+    <div class="lists-home">${pinned.map(l => `<a class="card list-mini" href="#/l/${l.id}" data-menu="lists:${l.id}"><span class="list-e">${l.emoji || '📋'}</span><b>${esc(l.title)}</b><small class="muted">${esc(summary(l))}</small></a>`).join('')}
       <button class="card list-mini new" id="lh-new"><span class="list-e">＋</span><b>New list</b><small class="muted">guests, shopping…</small></button></div>`;
 }
 export function bindListsHome(root) { $('#lh-new', root)?.addEventListener('click', () => newList()); }

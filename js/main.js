@@ -10,6 +10,7 @@ import { housesList, houseDetail, houseEdit, houseReportPage } from './views/hou
 import { docsList, docDetail, docEdit } from './views/docs.js';
 import { reimbList } from './views/reimb.js';
 import { initLock } from './lock.js';
+import { quickAdd, initCardMenus } from './quick.js';
 import { watchPage } from './views/watch.js';
 import { inspectPage, roomPage } from './views/inspect.js';
 import { askPage } from './views/ask.js';
@@ -162,6 +163,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 async function boot() {
   initLock();
+  initCardMenus();
+  document.querySelector('.tabbar a.plus').addEventListener('click', e => { e.preventDefault(); if (cfg('mode')) quickAdd(); });
   const mode = cfg('mode');
   if (mode) {
     state.backend = makeBackend(mode);

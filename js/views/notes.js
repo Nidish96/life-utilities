@@ -2,7 +2,7 @@
 // can be pulled out of your notes from simple shorthand (offline), or tidied by AI. Open action items
 // roll up across meetings, show on Home when due, and on each person's page.
 import { live, get, upsert, remove } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, go, moreBtn } from '../ui.js';
 import { uid } from '../storage.js';
 import { aiReady, aiName, ask, parseJson, parseDate } from '../ai.js';
 
@@ -100,7 +100,7 @@ export function notesPage(view, query = {}) {
     const list = all.filter(n => (tab === 'all' || (n.kind || 'note') === tab) && match(n));
     $('#nt-list').innerHTML = list.map(n => {
       const open = (n.actions || []).filter(a => !a.done && !a.movedTo).length;
-      return `<a class="card note-card" href="#/n/${n.id}"><span class="note-e">${n.kind === 'meeting' ? '🗓️' : '📝'}</span><span class="grow"><b>${esc(n.title || 'Untitled')}</b>${n.pinned ? ' 📌' : ''}
+      return `<a class="card note-card" href="#/n/${n.id}" data-menu="notes:${n.id}">${moreBtn}<span class="note-e">${n.kind === 'meeting' ? '🗓️' : '📝'}</span><span class="grow"><b>${esc(n.title || 'Untitled')}</b>${n.pinned ? ' 📌' : ''}
         <small class="muted">${fmtDate(n.date)}${n.kind === 'meeting' && n.attendees?.length ? ` · ${esc(listJoin(n.attendees.slice(0, 4).map(a => a.name.split(' ')[0])))}${n.attendees.length > 4 ? '…' : ''}` : ''}${open ? ` · ✅ ${open} open` : ''}</small>
         <small class="note-snip">${esc((n.summary || n.body || '').replace(/\s+/g, ' ').slice(0, 110))}</small></span></a>`;
     }).join('') || `<div class="empty">${all.length ? 'Nothing matches.' : 'No notes yet. Start meeting minutes while you\'re in a meeting — it saves as you type.'}</div>`;
@@ -170,7 +170,11 @@ export function notePage(view, id) {
   // values are captured when typed, so leaving the page (or the app) mid-sentence still saves everything
   const field = (sel, k) => $(sel)?.addEventListener('input', e => { const v = e.target.value; patch(x => { x[k] = v; }); });
   field('#ne-title', 'title'); field('#ne-date', 'date'); field('#ne-time', 'time'); field('#ne-where', 'where'); field('#ne-agenda', 'agenda'); field('#ne-body', 'body');
-  const onLeave = () => { runPending(); window.removeEventListener('hashchange', onLeave); document.removeEventListener('visibilitychange', onHide); };
+  const onLeave = () => {
+    runPending(); window.removeEventListener('hashchange', onLeave); document.removeEventListener('visibilitychange', onHide);
+    const x = fresh(id); // opened by mistake and left blank? don't keep an empty "Untitled"
+    if (x && !x.title?.trim() && !x.body?.trim() && !x.agenda?.trim() && !(x.attendees || []).length && !(x.actions || []).length && !(x.decisions || []).length) remove('notes', id);
+  };
   const onHide = () => { if (document.visibilityState === 'hidden') runPending(); };
   window.addEventListener('hashchange', onLeave); document.addEventListener('visibilitychange', onHide);
   const flushNow = () => { const b = $('#ne-body'), t = $('#ne-title'); if (b) patch(x => { x.body = b.value; x.title = t.value; }, true); };
@@ -295,7 +299,7 @@ export function notesHomeSection() {
   const recent = notes().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 3);
   return `<div class="row lists-h"><h3 class="section grow">Notes</h3><a class="small" href="#/notes">All notes ›</a></div>
     <div class="row wrap"><button class="btn grow" id="nh-meet">🗓️ Meeting minutes</button><button class="btn grow" id="nh-note">📝 Note</button></div>
-    ${recent.map(n => `<a class="card row note-mini" href="#/n/${n.id}">${n.kind === 'meeting' ? '🗓️' : '📝'} <span class="grow"><b>${esc(n.title || 'Untitled')}</b><br><small class="muted">${fmtDate(n.date)}${(n.actions || []).filter(a => !a.done && !a.movedTo).length ? ` · ✅ ${(n.actions || []).filter(a => !a.done && !a.movedTo).length} open` : ''}</small></span><span class="muted">›</span></a>`).join('')}`;
+    ${recent.map(n => `<a class="card row note-mini" href="#/n/${n.id}" data-menu="notes:${n.id}">${n.kind === 'meeting' ? '🗓️' : '📝'} <span class="grow"><b>${esc(n.title || 'Untitled')}</b><br><small class="muted">${fmtDate(n.date)}${(n.actions || []).filter(a => !a.done && !a.movedTo).length ? ` · ✅ ${(n.actions || []).filter(a => !a.done && !a.movedTo).length} open` : ''}</small></span><span class="muted">›</span></a>`).join('')}`;
 }
 export function bindNotesHome(root) {
   $('#nh-meet', root)?.addEventListener('click', () => go('#/n/' + newNote('meeting').id));

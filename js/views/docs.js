@@ -1,5 +1,5 @@
 import { state, live, get, upsert, remove, cfg } from '../state.js';
-import { $, $$, esc, setTitle, confirmDlg, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, go, docSym } from '../ui.js';
+import { $, $$, esc, setTitle, confirmDlg, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, go, docSym, moreBtn } from '../ui.js';
 import { RSTATUS, isClaim, claims, statusBadge, claimActions, wireClaimActions, claimsSummaryCard, deadlineIn } from './reimb.js';
 import { compressImage, uploadRaw, deletePhotos } from '../media.js';
 import { aiReady, extractDocument } from '../ai.js';
@@ -43,7 +43,7 @@ export function docsList(view) {
       const y = (d.date || '').slice(0, 4) || 'Undated';
       const head = y !== lastYear ? `<h3 class="section">${y}</h3>` : ''; lastYear = y;
       const w = daysFromToday(d.warrantyUntil);
-      return `${head}<a class="card dcard" href="#/d/${d.id}">${d.files?.[0]?.t ? `<img class="dthumb" data-fid="${esc(d.files[0].t)}" alt="">` : `<span class="dthumb">${dt(d.type).e}</span>`}
+      return `${head}<a class="card dcard" href="#/d/${d.id}" data-menu="documents:${d.id}">${moreBtn}${d.files?.[0]?.t ? `<img class="dthumb" data-fid="${esc(d.files[0].t)}" alt="">` : `<span class="dthumb">${dt(d.type).e}</span>`}
         <div class="grow"><b>${esc(d.title || 'Untitled')}</b><div class="small muted">${dt(d.type).e} ${esc(d.vendor || d.doctor || '')} ${d.date ? '· ' + fmtDate(d.date) : ''}${d.forWhom ? ' · for ' + esc(d.forWhom) : ''}</div>
         ${isClaim(d) ? `<div class="small">${statusBadge(d)}${d.reimbFrom ? ` <span class="muted">${esc(d.reimbFrom)}</span>` : ''}</div>` : ''}
         ${w !== null ? `<div class="small ${w < 0 ? 'muted' : w <= 60 ? 'warn' : ''}">🛡️ ${w < 0 ? 'warranty expired' : 'warranty till ' + fmtDate(d.warrantyUntil)}</div>` : ''}</div>

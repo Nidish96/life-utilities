@@ -1,5 +1,5 @@
 import { live, get, upsert, remove, cfg, setShared, on } from '../state.js';
-import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, photoImg, hydrate, fmtDate, fmtMoney, stars, mapEmbed, mapsLink, md, today, go } from '../ui.js';
+import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, photoImg, hydrate, fmtDate, fmtMoney, stars, mapEmbed, mapsLink, md, today, go, moreBtn } from '../ui.js';
 import { deletePhotos } from '../media.js';
 import { addUploads, cancel, retry, handOff, attachedSince, pendingFor, withSigs } from '../uploads.js';
 import { aiReady, aiName, houseReport, reverseGeocode } from '../ai.js';
@@ -58,7 +58,7 @@ export function housesList(view) {
   if (mode === 'map') return drawMap(body, shown);
   if (!shown.length) { body.innerHTML = `<div class="empty">No houses here yet. Tap ＋ when you're at a viewing — snap photos, drop the location, jot what you noticed.</div>`; return; }
   body.innerHTML = shown.map(h => `
-    <a class="card hcard" href="#/h/${h.id}">
+    <a class="card hcard" href="#/h/${h.id}" data-menu="houses:${h.id}">${moreBtn}
       ${h.photos?.length ? photoImg(h.photos[0], 'hcover') : '<div class="hcover none">🏠</div>'}
       <div class="hinfo"><div class="row"><b class="grow">${esc(h.title || h.address || 'Untitled')}</b><span class="status s-${h.status}">${STATUS[h.status]?.e || ''} ${STATUS[h.status]?.l || ''}</span></div>
       <div class="small">${esc(priceLine(h))}</div>
