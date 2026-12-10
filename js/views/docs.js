@@ -1,6 +1,6 @@
 import { state, live, get, upsert, remove, cfg } from '../state.js';
 import { $, $$, esc, setTitle, confirmDlg, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, go, docSym, moreBtn } from '../ui.js';
-import { signDoc, shareSigned } from '../sign.js';
+import { signDoc, shareSigned, signedCopies, signState, allSignedFiles } from '../sign.js';
 import { RSTATUS, isClaim, claims, statusBadge, claimActions, wireClaimActions, claimsSummaryCard, deadlineIn } from './reimb.js';
 import { compressImage, uploadRaw, deletePhotos } from '../media.js';
 import { aiReady, extractDocument } from '../ai.js';
@@ -79,10 +79,7 @@ export function docDetail(view, id) {
       ${kv('Submitted on', fmtDate(d.reimbSubmittedOn))} ${kv('Reference no.', d.reimbRef)}
       ${kv('Received on', fmtDate(d.reimbPaidOn))} ${kv('Amount received', d.reimbPaidAmount != null ? fmtMoney(d.reimbPaidAmount, sym(d)) : '')}</div>
       <div class="row ractions">${claimActions(d)}</div></div>` : ''}
-    ${(d.files || []).length ? (d.signedFile ? `<div class="card signed-card"><div class="row"><b class="grow">✍️ Signed copy</b><small class="muted">${fmtDate(new Date(d.signedFile.at).toLocaleDateString('en-CA'))}</small></div>
-        ${d.signedFile.mime === 'application/pdf' ? `<button class="card pdf" data-open="${esc(d.signedFile.f)}">📄 ${esc(d.signedFile.name || 'Signed PDF')}<br><small>Tap to open</small></button>` : `<img class="docimg" data-fid="${esc(d.signedFile.t || d.signedFile.f)}" data-full="${esc(d.signedFile.f)}" alt="Signed copy">`}
-        <div class="row wrap"><button class="btn primary" id="d-sshare">📤 Share signed${d.signedFile.mime === 'application/pdf' ? ' PDF' : ' (PDF)'}</button>${d.signedFile.mime !== 'application/pdf' ? '<button class="btn" id="d-simg">🖼️ Share image</button>' : ''}<button class="btn ghost" id="d-sign">✍️ Re-sign</button></div></div>`
-      : `<button class="btn ${isClaim(d) ? 'primary' : ''} block" id="d-sign">✍️ Sign this ${d.files.some(f => f.mime === 'application/pdf') ? 'document' : 'bill'}</button>`) : ''}
+    ${signBlock(d)}
     ${d.medicines?.length ? `<div class="card"><b>💊 Medicines</b><div class="tablewrap"><table><tr><th>Medicine</th><th>Dose</th><th>When</th><th>For</th></tr>${d.medicines.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.dosage || '')}</td><td>${esc(m.frequency || '')}</td><td>${esc(m.duration || '')}</td></tr>`).join('')}</table></div></div>` : ''}
     ${d.items?.length ? `<div class="card"><b>🧾 Items</b><div class="tablewrap"><table><tr><th>Item</th><th>Qty</th><th>Price</th></tr>${d.items.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.qty ?? '')}</td><td>${m.price ? fmtMoney(m.price, sym(d)) : ''}</td></tr>`).join('')}</table></div></div>` : ''}
     ${d.notes ? `<div class="card"><b>📝 Notes</b><p class="pre">${esc(d.notes)}</p></div>` : ''}
@@ -95,13 +92,27 @@ export function docDetail(view, id) {
   });
   $('#d-del').onclick = async () => {
     if (!(await confirmDlg('Delete this document and its files?'))) return;
-    deletePhotos([...(d.files || []), ...(d.signedFile ? [d.signedFile] : [])]); remove('documents', id); go(isClaim(d) ? '#/reimb' : '#/docs');
+    deletePhotos([...(d.files || []), ...allSignedFiles(d)]); remove('documents', id); go(isClaim(d) ? '#/reimb' : '#/docs');
   };
   $('#d-sign')?.addEventListener('click', () => signDoc(id, { onDone: () => docDetail(view, id) }));
+  $('#d-resign')?.addEventListener('click', () => signDoc(id, { all: true, onDone: () => docDetail(view, id) }));
   $('#d-sshare')?.addEventListener('click', () => shareSigned(get('documents', id), true).catch(e => toast(e.message, 4000)));
   $('#d-simg')?.addEventListener('click', () => shareSigned(get('documents', id), false).catch(e => toast(e.message, 4000)));
   wireClaimActions(view, () => docDetail(view, id));
   hydrate(view);
+}
+// Signing: one signed copy per attachment
+function signBlock(d) {
+  const st = signState(d); if (!st.total) return '';
+  const copies = signedCopies(d), many = st.total > 1;
+  if (!copies.length) return `<button class="btn ${isClaim(d) ? 'primary' : ''} block" id="d-sign">✍️ Sign ${many ? `all ${st.total} attachments` : d.files.some(f => f.mime === 'application/pdf') ? 'this document' : 'this bill'}</button>`;
+  const images = copies.filter(c => c.mime !== 'application/pdf').length;
+  return `<div class="card signed-card"><div class="row"><b class="grow">✍️ ${many ? `Signed ${st.signed} of ${st.total} attachments` : 'Signed copy'}</b><small class="muted">${fmtDate(new Date(Math.max(...copies.map(c => c.at || 0))).toLocaleDateString('en-CA'))}</small></div>
+    <div class="files ${copies.length > 1 ? 'signed-grid' : ''}" data-gallery>${copies.map(c => c.mime === 'application/pdf'
+      ? `<button class="card pdf" data-open="${esc(c.f)}">📄 ${esc(c.name || 'Signed PDF')}${c.every ? '<br><small>signed on every page</small>' : ''}<br><small>Tap to open</small></button>`
+      : `<img class="docimg" data-fid="${esc(c.t || c.f)}" data-full="${esc(c.f)}" alt="Signed copy">`).join('')}</div>
+    ${st.signed < st.total ? `<button class="btn primary block" id="d-sign">✍️ Sign the remaining ${st.total - st.signed}</button>` : ''}
+    <div class="row wrap"><button class="btn ${st.signed < st.total ? '' : 'primary'}" id="d-sshare">📤 Share signed ${copies.length > 1 || images ? '(one PDF)' : 'PDF'}</button>${images ? `<button class="btn" id="d-simg">🖼️ Share ${images > 1 ? 'images' : 'image'}</button>` : ''}<button class="btn ghost" id="d-resign">✍️ Re-sign${many ? ' all' : ''}</button></div></div>`;
 }
 const kv = (k, v) => (v ? `<div><small class="muted">${k}</small><div>${esc(v)}</div></div>` : '');
 

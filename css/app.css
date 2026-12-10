@@ -303,6 +303,7 @@ img.broken { opacity: .3; }
 .sg-bar .chips { margin-top: 0; }
 .sg-ink { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; } .sg-ink .seg button { padding: 6px 10px; font-size: 13px; } .sg-ink .chip { font-size: 13px; padding: 5px 10px; }
 .signed-card .docimg { max-height: 50vh; object-fit: contain; }
+.signed-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } .signed-grid .docimg { max-height: 200px; object-fit: cover; aspect-ratio: 3/4; } .signed-grid .pdf { aspect-ratio: 3/4; font-size: 14px; }
 .sign-bar { margin: 4px 0 10px; }
 .sig-ok { color: #1d5e3f; font-weight: 600; } .sig-need { color: var(--warn); font-weight: 600; }
 .cp-list { max-height: 45vh; overflow: auto; margin: 6px 0; } .cp-list .check { padding: 6px 0; border-bottom: 1px solid var(--line); margin: 0; }
