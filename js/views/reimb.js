@@ -3,7 +3,7 @@
 import { live, get, upsert } from '../state.js';
 import { $, $$, esc, setTitle, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, openSheet, download, docSym } from '../ui.js';
 import { DTYPES } from './docs.js';
-import { signDoc, needsSignature, claimPackSheet } from '../sign.js';
+import { signDoc, needsSignature, claimPackSheet, signState } from '../sign.js';
 
 export const RSTATUS = {
   pending: { e: '⏳', l: 'To claim' },
@@ -84,7 +84,7 @@ export function reimbList(view) {
     <div class="chips">${[['open', 'Open'], ...Object.entries(RSTATUS).map(([k, v]) => [k, `${v.e} ${v.l}`]), ['all', 'All']].map(([k, l]) =>
       `<button class="chip ${sfilter === k ? 'on' : ''}" data-s="${k}">${l}</button>`).join('')}</div>
     ${froms.length > 1 ? `<div class="chips"><button class="chip ${!ffilter ? 'on' : ''}" data-f="">Anyone</button>${froms.map(f => `<button class="chip ${ffilter === f ? 'on' : ''}" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
-    ${pending.length || submitted.length ? `<div class="row wrap sign-bar">${needsSignature().length ? `<button class="btn primary grow" id="r-signall">✍️ Sign ${needsSignature().length} receipt${needsSignature().length === 1 ? '' : 's'}</button>` : '<span class="small muted grow">✍️ All receipts signed</span>'}<button class="btn grow" id="r-pack">📎 Claim pack PDF</button></div>` : ''}
+    ${pending.length || submitted.length ? `<div class="row wrap sign-bar">${needsSignature().length ? `<button class="btn primary grow" id="r-signall">✍️ Sign ${needsSignature().length} receipt${needsSignature().length === 1 ? '' : 's'}${(() => { const n = needsSignature().reduce((t, d) => { const st = signState(d); return t + st.total - st.signed; }, 0); return n > needsSignature().length ? ` (${n} attachments)` : ''; })()}</button>` : '<span class="small muted grow">✍️ All receipts signed</span>'}<button class="btn grow" id="r-pack">📎 Claim pack PDF</button></div>` : ''}
     <div id="rlist"></div>
     <a class="fab" href="#/d/new?reimb=1" aria-label="Add a purchase to claim">＋</a>`;
 
@@ -102,7 +102,7 @@ export function reimbList(view) {
               ${d.reimbStatus === 'submitted' && d.reimbSubmittedOn ? ` <span class="muted">since ${fmtDate(d.reimbSubmittedOn)}${d.reimbRef ? ' · #' + esc(d.reimbRef) : ''}</span>` : ''}
               ${d.reimbStatus === 'paid' && d.reimbPaidOn ? ` <span class="muted">${fmtDate(d.reimbPaidOn)}${paidDiff ? ' · got ' + fmtMoney(d.reimbPaidAmount, docSym(d)) : ''}</span>` : ''}
               ${n !== null ? ` <span class="${n <= 14 ? 'warn' : 'muted'}">⏰ ${n < 0 ? 'deadline passed' : 'claim by ' + fmtDate(d.reimbDeadline)}</span>` : ''}
-              ${d.reimbStatus !== 'paid' && (d.files || []).length ? (d.signedFile ? ' <span class="sig-ok">✍️ signed</span>' : ' <span class="sig-need">✍️ needs signature</span>') : ''}</div></div>
+              ${d.reimbStatus !== 'paid' ? (() => { const s = signState(d); return !s.total ? '' : s.signed === s.total ? ' <span class="sig-ok">✍️ signed</span>' : s.signed ? ` <span class="sig-need">✍️ ${s.signed} of ${s.total} signed</span>` : ` <span class="sig-need">✍️ needs signature${s.total > 1 ? ` (${s.total})` : ''}</span>`; })() : ''}</div></div>
           ${d.amount ? `<b class="amt">${fmtMoney(d.amount, docSym(d))}</b>` : ''}</div>
         <div class="row ractions">${claimActions(d)}</div></a>`;
     }).join('')}`

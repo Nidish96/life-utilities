@@ -171,12 +171,32 @@ async function pagesOf(file) {
   return [{ kind: 'image', src: img.src, w: img.naturalWidth, h: img.naturalHeight, pageIndex: 0 }];
 }
 
-// Full-screen signer. queue: more document ids to sign after this one ("Sign all").
-export async function signDoc(docId, { queue = [], onDone } = {}) {
-  if (!mySignature()) return drawSignature(() => signDoc(docId, { queue, onDone }));
+// Which attachments can be signed, and their signed copies — one per attachment, matched by the original
+// file's id (so removing/adding attachments later keeps them straight). Reads the older single signedFile too.
+const signable = d => (d.files || []).filter(f => f.mime === 'application/pdf' || (f.mime || 'image/jpeg').startsWith('image/'));
+export function signedCopies(d) {
+  const files = d.files || [];
+  const list = Array.isArray(d.signedFiles) ? d.signedFiles.filter(s => files.some(f => f.f === s.src)) : [];
+  if (!list.length && d.signedFile) { const src = files[d.signedFrom?.file ?? 0]?.f; if (src) return [{ ...d.signedFile, src, page: d.signedFrom?.page ?? 0 }]; }
+  return list;
+}
+export const allSignedFiles = d => [...(Array.isArray(d.signedFiles) ? d.signedFiles : []), ...(d.signedFile ? [d.signedFile] : [])]; // for cleanup
+export function signState(d) { const files = signable(d), done = signedCopies(d); return { total: files.length, signed: files.filter(f => done.some(s => s.src === f.f)).length }; }
+export const isSigned = d => { const s = signState(d); return s.total > 0 && s.signed === s.total; };
+// signed copy where there is one, else the original — in attachment order
+export const bestFiles = d => (d.files || []).map(f => signedCopies(d).find(s => s.src === f.f) || f);
+
+// Full-screen signer. Goes through each attachment that still needs signing (all of them with { all: true }),
+// then on to the next document in queue ("Sign all").
+export async function signDoc(docId, { queue = [], onDone, all = false } = {}) {
+  if (!mySignature()) return drawSignature(() => signDoc(docId, { queue, onDone, all }));
   const d = get('documents', docId); if (!d) return;
-  const files = (d.files || []).filter(f => f.mime === 'application/pdf' || (f.mime || 'image/jpeg').startsWith('image/'));
+  const files = signable(d);
   if (!files.length) { toast('Add a photo or PDF of the bill first'); return; }
+  const doneSrcs = () => signedCopies(get('documents', docId) || d).map(s => s.src);
+  let targets = files.map((f, i) => i).filter(i => all || !doneSrcs().includes(files[i].f));
+  if (!targets.length) targets = files.map((f, i) => i); // everything signed already: re-sign
+  let tIdx = 0, everyPage = !!cfg('signEveryPage');
   const baseInk = cfg('signInk') || '#1a2f8a';
   const sigImg = await signatureImage();
   // the shapes; colour/outline/patch are applied per page so they stay readable on dark receipts
@@ -207,19 +227,30 @@ export async function signDoc(docId, { queue = [], onDone } = {}) {
     if (a) a.textContent = inkMode === 'auto' && !patch ? `Auto${sl.auto === 'white' ? ' · white' : sl.auto === 'outlined' ? ' · outlined' : ''}` : 'Auto';
     return changed;
   };
-  let fileIdx = d.signedFrom?.file ?? 0, pages = [], pageIdx = 0;
+  let fileIdx = targets[0], pages = [], pageIdx = 0;
   const wrap = document.createElement('div'); wrap.className = 'signer';
-  wrap.innerHTML = `<div class="sg-top"><b class="grow">${esc(d.title || 'Document')}</b>${queue.length ? `<small>${queue.length} more after this</small>` : ''}<button class="gal-btn" id="sg-x" aria-label="Close">✕</button></div>
+  wrap.innerHTML = `<div class="sg-top"><span class="grow"><b>${esc(d.title || 'Document')}</b><br><small id="sg-step"></small></span><button class="gal-btn" id="sg-x" aria-label="Close">✕</button></div>
     <div class="sg-pick" id="sg-pick"></div>
     <div class="sg-body"><div class="sg-page" id="sg-page"><div class="spinner"></div></div></div>
     <div class="sg-hint small">Drag the signature where it should go, or tap the spot. Drag the corner ◢ to resize.</div>
     <div class="sg-bar"><div class="sg-ink"><span class="small muted">Ink</span><div class="seg">${['auto', 'blue', 'black', 'white'].map(k => `<button data-ink="${k}" class="${inkMode === k ? 'on' : ''}">${k === 'auto' ? 'Auto' : k === 'blue' ? '🔵' : k === 'black' ? '⚫' : '⚪'}</button>`).join('')}</div>
         <button class="chip ${outline ? 'on' : ''}" data-opt="outline" title="Contrasting edge">✨ Outline</button><button class="chip ${patch ? 'on' : ''}" data-opt="patch" title="Small white label behind it">▭ White patch</button></div>
       <div class="chips"><button class="chip ${stamps.date.on ? 'on' : ''}" data-st="date">📅 Date</button>${signName() ? `<button class="chip ${stamps.name.on ? 'on' : ''}" data-st="name">🔤 Name</button>` : ''}<button class="chip" id="sg-redraw">✍️ Redraw</button></div>
-      <div class="row"><button class="btn grow" id="sg-skip">${queue.length ? 'Skip' : 'Cancel'}</button><button class="btn primary grow" id="sg-save">✓ Save signed copy</button></div></div>`;
+      <div class="row"><button class="btn" id="sg-skip">Skip</button><button class="btn primary grow" id="sg-save">✓ Save signed copy</button></div>
+      <button class="btn block ghost" id="sg-rest" hidden></button></div>`;
   document.body.appendChild(wrap); document.body.classList.add('noscroll');
   const close = () => { wrap.remove(); if (!$('.sheet-wrap')) document.body.classList.remove('noscroll'); };
   const pageEl = $('#sg-page', wrap);
+  const remaining = () => targets.slice(tIdx + 1);
+  const status = () => {
+    const n = targets.length;
+    $('#sg-step', wrap).textContent = [n > 1 ? `Attachment ${tIdx + 1} of ${n}` : files.length > 1 ? `Attachment ${fileIdx + 1} of ${files.length}` : '', queue.length ? `${queue.length} more document${queue.length === 1 ? '' : 's'} after this` : ''].filter(Boolean).join(' · ');
+    $('#sg-save', wrap).textContent = remaining().length ? `✓ Save · next attachment` : queue.length ? '✓ Save · next document' : '✓ Save signed copy';
+    $('#sg-skip', wrap).textContent = remaining().length || queue.length ? 'Skip' : 'Cancel';
+    const r = remaining().length;
+    $('#sg-rest', wrap).hidden = !r;
+    $('#sg-rest', wrap).textContent = `✓ Save and sign the other ${r} attachment${r === 1 ? '' : 's'} the same way`;
+  };
 
   const place = () => {
     const pg = pages[pageIdx]; if (!pg) return;
@@ -254,54 +285,99 @@ export async function signDoc(docId, { queue = [], onDone } = {}) {
     pageEl.onpointerup = pageEl.onpointercancel = () => { if (drag && restyle()) place(); drag = null; };
   };
   const pick = () => {
-    $('#sg-pick', wrap).innerHTML = (files.length > 1 ? files.map((f, i) => `<button class="chip ${i === fileIdx ? 'on' : ''}" data-fi="${i}">${f.mime === 'application/pdf' ? '📄' : '🖼️'} ${esc((f.name || `File ${i + 1}`).slice(0, 18))}</button>`).join('') : '')
-      + (pages.length > 1 ? pages.map((p, i) => `<button class="chip ${i === pageIdx ? 'on' : ''}" data-pi="${i}">Page ${i + 1}</button>`).join('') : '');
-    $$('[data-fi]', wrap).forEach(b => b.onclick = () => loadFile(+b.dataset.fi));
+    const done = doneSrcs();
+    $('#sg-pick', wrap).innerHTML = (files.length > 1 ? files.map((f, i) => `<button class="chip ${i === fileIdx ? 'on' : ''}" data-fi="${i}">${done.includes(f.f) ? '✓' : f.mime === 'application/pdf' ? '📄' : '🖼️'} ${esc((f.name || (f.mime === 'application/pdf' ? 'PDF' : 'Photo') + ` ${i + 1}`).slice(0, 18))}</button>`).join('') : '')
+      + (pages.length > 1 ? `<button class="chip ${everyPage ? 'on' : ''}" id="sg-every">🗐 Every page</button>${everyPage ? '' : pages.map((p, i) => `<button class="chip ${i === pageIdx ? 'on' : ''}" data-pi="${i}">Page ${i + 1}</button>`).join('')}` : '');
+    $$('[data-fi]', wrap).forEach(b => b.onclick = () => { const i = +b.dataset.fi; const t = targets.indexOf(i); if (t >= 0) tIdx = t; else { targets.splice(tIdx + 1, 0, i); tIdx++; } loadFile(i); });
     $$('[data-pi]', wrap).forEach(b => b.onclick = async () => { pageIdx = +b.dataset.pi; lumAt = await lumSampler(pages[pageIdx].src); pick(); place(); });
+    $('#sg-every', wrap)?.addEventListener('click', () => { everyPage = !everyPage; setShared('signEveryPage', everyPage); pick(); });
   };
+  // page to start on: where you signed this attachment before, else the last page
+  const startPage = (fi, n) => { const prev = signedCopies(get('documents', docId) || d).find(s => s.src === files[fi].f); return Math.min(prev ? prev.page || 0 : n - 1, n - 1); };
   const loadFile = async i => {
-    fileIdx = i; pageEl.innerHTML = '<div class="spinner"></div>';
-    try { pages = await pagesOf(files[i]); pageIdx = Math.min(d.signedFrom?.file === i ? d.signedFrom.page || 0 : pages.length - 1, pages.length - 1); lumAt = await lumSampler(pages[pageIdx].src); pick(); place(); }
+    fileIdx = i; pageEl.innerHTML = '<div class="spinner"></div>'; status();
+    try { pages = await pagesOf(files[i]); pageIdx = startPage(i, pages.length); lumAt = await lumSampler(pages[pageIdx].src); pick(); place(); }
     catch (e) { pageEl.innerHTML = `<p class="warn small">Could not open this file: ${esc(e.message)}</p>`; }
   };
+  // store one signed attachment (replacing an earlier signed copy of the same attachment)
+  const keep = (fi, rec, page, every) => {
+    const x = get('documents', docId), list = signedCopies(x), src = files[fi].f;
+    const old = list.find(s => s.src === src);
+    x.signedFiles = [...list.filter(s => s.src !== src), { ...rec, src, page, every, at: Date.now() }]
+      .sort((a, b) => (x.files || []).findIndex(f => f.f === a.src) - (x.files || []).findIndex(f => f.f === b.src));
+    delete x.signedFile; delete x.signedFrom;
+    upsert('documents', x);
+    if (old?.f && old.f !== rec.f) [old.f, old.t].filter(Boolean).forEach(id => state.backend.deleteFile(id).catch(() => {}));
+  };
+  const finish = () => {
+    close();
+    const s = signState(get('documents', docId) || d);
+    toast(queue.length ? `Signed ✍️ — next: ${get('documents', queue[0])?.title || 'document'}` : s.total > 1 ? `Signed ${s.signed} of ${s.total} attachments ✍️` : 'Signed copy saved ✍️');
+    if (queue.length) signDoc(queue[0], { queue: queue.slice(1), onDone }); else onDone?.();
+  };
+  const next = () => { if (remaining().length) { tIdx++; loadFile(targets[tIdx]); } else finish(); };
   $$('[data-ink]', wrap).forEach(b => b.onclick = () => { inkMode = b.dataset.ink; $$('[data-ink]', wrap).forEach(x => x.classList.toggle('on', x === b)); setShared('signStampInk', inkMode); place(); });
   $$('[data-opt]', wrap).forEach(b => b.onclick = () => {
     if (b.dataset.opt === 'outline') { outline = !outline; setShared('signOutline', outline); } else { patch = !patch; setShared('signPatch', patch); }
     b.classList.toggle('on'); place();
   });
   $$('[data-st]', wrap).forEach(b => b.onclick = () => { const k = b.dataset.st; stamps[k].on = !stamps[k].on; b.classList.toggle('on', stamps[k].on); setShared(k === 'date' ? 'signDate' : 'signShowName', stamps[k].on); place(); });
-  $('#sg-redraw', wrap).onclick = () => { close(); drawSignature(() => signDoc(docId, { queue, onDone })); };
+  $('#sg-redraw', wrap).onclick = () => { close(); drawSignature(() => signDoc(docId, { queue, onDone, all })); };
   $('#sg-x', wrap).onclick = () => { close(); onDone?.(); };
-  $('#sg-skip', wrap).onclick = () => { close(); if (queue.length) signDoc(queue[0], { queue: queue.slice(1), onDone }); else onDone?.(); };
+  $('#sg-skip', wrap).onclick = () => { if (remaining().length) next(); else { close(); if (queue.length) signDoc(queue[0], { queue: queue.slice(1), onDone }); else onDone?.(); } };
+  const saveOne = async (fi, pg) => {
+    const rec = await flatten(files[fi], pg, stamps, pos, d, { every: everyPage && pages.length > 1, n: files.length > 1 ? fi + 1 : 0 });
+    keep(fi, rec, pg.pageIndex, everyPage && pages.length > 1);
+  };
   $('#sg-save', wrap).onclick = async () => {
     const btn = $('#sg-save', wrap); btn.disabled = true; btn.textContent = 'Saving…';
     try {
-      const rec = await flatten(files[fileIdx], pages[pageIdx], stamps, pos, d);
+      await saveOne(fileIdx, pages[pageIdx]);
       localStorage.setItem(POS_KEY, JSON.stringify({ sig: pos.sig, date: pos.date, name: pos.name })); // next time it lands here
-      const x = get('documents', docId), old = x.signedFile;
-      x.signedFile = { ...rec, at: Date.now() }; x.signedFrom = { file: fileIdx, page: pageIdx };
-      upsert('documents', x);
-      if (old?.f) [old.f, old.t].filter(Boolean).forEach(id => state.backend.deleteFile(id).catch(() => {}));
-      close(); toast(queue.length ? `Signed ✍️ — next: ${get('documents', queue[0])?.title || 'document'}` : 'Signed copy saved ✍️');
-      if (queue.length) signDoc(queue[0], { queue: queue.slice(1), onDone }); else onDone?.();
-    } catch (e) { btn.disabled = false; btn.textContent = '✓ Save signed copy'; toast('Could not save: ' + e.message, 5000); }
+      btn.disabled = false; next();
+    } catch (e) { btn.disabled = false; status(); toast('Could not save: ' + e.message, 5000); }
   };
-  await loadFile(Math.min(fileIdx, files.length - 1));
+  // sign the remaining attachments with the same placement (Auto ink still adapts to each one)
+  $('#sg-rest', wrap).onclick = async () => {
+    const btn = $('#sg-rest', wrap), save = $('#sg-save', wrap); btn.disabled = save.disabled = true;
+    try {
+      const wasLast = pageIdx === pages.length - 1;
+      await saveOne(fileIdx, pages[pageIdx]);
+      localStorage.setItem(POS_KEY, JSON.stringify({ sig: pos.sig, date: pos.date, name: pos.name }));
+      const rest = remaining();
+      for (let i = 0; i < rest.length; i++) {
+        btn.textContent = `Signing ${i + 1} of ${rest.length}…`;
+        fileIdx = rest[i]; pages = await pagesOf(files[fileIdx]);
+        pageIdx = wasLast ? pages.length - 1 : Math.min(pageIdx, pages.length - 1);
+        lumAt = await lumSampler(pages[pageIdx].src); restyle();
+        await saveOne(fileIdx, pages[pageIdx]);
+      }
+      tIdx = targets.length - 1; finish();
+    } catch (e) { btn.disabled = save.disabled = false; status(); toast('Could not save: ' + e.message, 5000); }
+  };
+  await loadFile(fileIdx);
 }
 
 // Burn the stamps into the document: a new JPEG for photos, a new PDF (original + signature) for PDFs.
-async function flatten(file, pg, stamps, pos, d) {
+// every: put the stamps on every page of a PDF. n: attachment number for the file name.
+async function flatten(file, pg, stamps, pos, d, { every = false, n = 0 } = {}) {
   const used = Object.entries(stamps).filter(([, s]) => s.on && s.img);
-  const name = `${(d.title || 'document').replace(/[^\w-]+/g, '-').slice(0, 40)}-signed`;
+  const name = `${(d.title || 'document').replace(/[^\w-]+/g, '-').slice(0, 40)}-signed${n ? `-${n}` : ''}`;
   if (file.mime === 'application/pdf') {
     const L = await pdflib();
     const doc = await L.PDFDocument.load(await blobBytes(await state.backend.fileBlob(file.f)));
-    const page = doc.getPages()[pg.pageIndex], box = page.getCropBox ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+    const embedded = [];
     for (const [k, s] of used) {
       const src = s.img instanceof HTMLCanvasElement ? s.img : (() => { const c = document.createElement('canvas'); c.width = s.img.naturalWidth; c.height = s.img.naturalHeight; c.getContext('2d').drawImage(s.img, 0, 0); return c; })();
-      const png = await doc.embedPng(await blobBytes(await new Promise(r => src.toBlob(r, 'image/png'))));
-      const w = pos[k].w * box.width, h = w * src.height / src.width;
-      page.drawImage(png, { x: box.x + pos[k].x * box.width, y: box.y + box.height - pos[k].y * box.height - h, width: w, height: h });
+      embedded.push([k, src, await doc.embedPng(await blobBytes(await new Promise(r => src.toBlob(r, 'image/png'))))]);
+    }
+    const targetPages = every ? doc.getPages() : [doc.getPages()[pg.pageIndex]];
+    for (const page of targetPages) {
+      const box = page.getCropBox ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+      for (const [k, src, png] of embedded) {
+        const w = pos[k].w * box.width, h = w * src.height / src.width;
+        page.drawImage(png, { x: box.x + pos[k].x * box.width, y: box.y + box.height - pos[k].y * box.height - h, width: w, height: h });
+      }
     }
     const blob = new Blob([await doc.save()], { type: 'application/pdf' });
     return { f: await uploadRaw(blob, `${name}.pdf`), mime: 'application/pdf', name: `${name}.pdf` };
@@ -323,13 +399,20 @@ async function shareFiles(files, title) {
   toast('Saved'); return true;
 }
 // one signed document, as PDF (photos get wrapped) or the image itself
+// all signed attachments: one combined PDF, or the files themselves
 export async function shareSigned(d, asPdf = true) {
-  const s = d.signedFile; if (!s) return;
-  const blob = await state.backend.fileBlob(s.f);
-  if (s.mime === 'application/pdf' || !asPdf) return shareFiles([new File([blob], s.name || 'signed', { type: s.mime })], d.title);
+  const copies = signedCopies(d); if (!copies.length) return;
+  const base = (d.title || 'document').replace(/[^\w-]+/g, '-').slice(0, 40) + '-signed';
+  if (!asPdf) return shareFiles(await Promise.all(copies.map(async (s, i) => new File([await state.backend.fileBlob(s.f)], s.name || `${base}-${i + 1}`, { type: s.mime }))), d.title);
+  if (copies.length === 1 && copies[0].mime === 'application/pdf') return shareFiles([new File([await state.backend.fileBlob(copies[0].f)], copies[0].name || `${base}.pdf`, { type: 'application/pdf' })], d.title);
   const L = await pdflib(), doc = await L.PDFDocument.create();
-  await addImagePage(doc, blob);
-  return shareFiles([new File([await doc.save()], (s.name || 'signed').replace(/\.jpg$/, '') + '.pdf', { type: 'application/pdf' })], d.title);
+  for (const s of copies) await addFile(L, doc, s);
+  return shareFiles([new File([await doc.save()], `${base}.pdf`, { type: 'application/pdf' })], d.title);
+}
+async function addFile(L, doc, f) {
+  const blob = await state.backend.fileBlob(f.f); if (!blob) return;
+  if (f.mime === 'application/pdf') { const src = await L.PDFDocument.load(await blobBytes(blob)); (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); }
+  else await addImagePage(doc, blob);
 }
 async function addImagePage(doc, blob) {
   const jpg = await doc.embedJpg(await blobBytes(blob));
@@ -356,7 +439,7 @@ export async function claimPack(docs, { title = 'Reimbursement claim' } = {}) {
     const cur = docSym(d), amt = +d.amount || 0; if (amt) totals[cur] = (totals[cur] || 0) + amt;
     txt(fmtDate(d.date), cols[0], y); txt(`${i + 1}. ${d.title || ''}`.slice(0, 40), cols[1], y); txt((d.vendor || '').slice(0, 26), cols[2], y);
     txt(amt ? fmtMoney(amt, cur) : '', cols[3], y, { bold: true });
-    if (!d.signedFile) txt('(unsigned)', cols[3] + 70, y, { size: 7, c: [0.6, 0.3, 0.2] });
+    { const st = signState(d); if (st.signed < st.total) txt(st.signed ? `(${st.signed}/${st.total} signed)` : '(unsigned)', cols[3] + 70, y, { size: 7, c: [0.6, 0.3, 0.2] }); }
     y -= 18;
   });
   page.drawLine({ start: { x: 48, y: y + 8 }, end: { x: 547, y: y + 8 }, thickness: 0.6, color: L.rgb(0.8, 0.8, 0.8) }); y -= 8;
@@ -371,12 +454,7 @@ export async function claimPack(docs, { title = 'Reimbursement claim' } = {}) {
   }
   // then every receipt: signed copy if there is one, else the original files
   for (const d of docs) {
-    const parts = d.signedFile ? [d.signedFile] : (d.files || []);
-    for (const f of parts) {
-      const blob = await state.backend.fileBlob(f.f); if (!blob) continue;
-      if (f.mime === 'application/pdf') { const src = await L.PDFDocument.load(await blobBytes(blob)); (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); }
-      else await addImagePage(doc, blob);
-    }
+    for (const f of bestFiles(d)) await addFile(L, doc, f); // each attachment: signed copy if there is one
   }
   const name = `claim-${today()}.pdf`;
   return shareFiles([new File([await doc.save()], name, { type: 'application/pdf' })], title);
@@ -386,7 +464,7 @@ export async function claimPack(docs, { title = 'Reimbursement claim' } = {}) {
 export function claimPackSheet(candidates, after) {
   const sel = new Set(candidates.filter(d => d.reimbStatus === 'pending').map(d => d.id));
   const s = openSheet(`<h3>📎 Claim pack</h3><p class="small muted">One PDF to submit: a cover page listing each receipt with the total and your signature, then every signed receipt.</p>
-    <div class="cp-list">${candidates.map(d => `<label class="check"><input type="checkbox" data-cp="${d.id}" ${sel.has(d.id) ? 'checked' : ''}><span class="grow">${esc(d.title || 'Untitled')}<br><small class="muted">${fmtDate(d.date)}${d.amount ? ' · ' + fmtMoney(d.amount, docSym(d)) : ''} · ${d.signedFile ? '✍️ signed' : (d.files || []).length ? '⚠️ not signed' : 'no file'}</small></span></label>`).join('')}</div>
+    <div class="cp-list">${candidates.map(d => `<label class="check"><input type="checkbox" data-cp="${d.id}" ${sel.has(d.id) ? 'checked' : ''}><span class="grow">${esc(d.title || 'Untitled')}<br><small class="muted">${fmtDate(d.date)}${d.amount ? ' · ' + fmtMoney(d.amount, docSym(d)) : ''} · ${(() => { const st = signState(d); return !st.total ? 'no file' : st.signed === st.total ? '✍️ signed' : st.signed ? `⚠️ ${st.signed}/${st.total} signed` : '⚠️ not signed'; })()}</small></span></label>`).join('')}</div>
     <label>Title<input id="cp-t" value="Reimbursement claim — ${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}"></label>
     <button class="btn primary block" id="cp-go">Make PDF</button>`);
   $$('[data-cp]', s.el).forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.cp) : sel.delete(c.dataset.cp); });
@@ -404,4 +482,4 @@ export function claimPackSheet(candidates, after) {
     } catch (e) { b.disabled = false; b.textContent = 'Make PDF'; toast('Could not make the PDF: ' + e.message, 5000); }
   };
 }
-export const needsSignature = () => live('documents').filter(d => ['pending', 'submitted'].includes(d.reimbStatus) && (d.files || []).length && !d.signedFile);
+export const needsSignature = () => live('documents').filter(d => ['pending', 'submitted'].includes(d.reimbStatus) && (() => { const s = signState(d); return s.total && s.signed < s.total; })());
