@@ -1,0 +1,334 @@
+// Signing documents (for reimbursement claims): draw your signature once, then place it on any uploaded
+// photo or PDF. It lands where you put it last time, so most of the time you just tap Save.
+// Photos get a signed JPEG; PDFs get the signature embedded with pdf-lib (text stays sharp).
+import { state, cfg, setShared, get, upsert, live } from './state.js';
+import { $, $$, esc, openSheet, toast, today, fmtDate, fmtMoney, docSym } from './ui.js';
+import { compressImage, uploadRaw } from './media.js';
+
+/* ---------- libraries (loaded only when needed) ---------- */
+const scripts = {};
+const loadScript = src => (scripts[src] ??= new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete scripts[src]; rej(new Error('Could not load a component (offline?)')); }; document.head.appendChild(s); }));
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfjs() { await loadScript(PDFJS + 'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; return window.pdfjsLib; }
+async function pdflib() { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'); return window.PDFLib; }
+const blobBytes = async b => new Uint8Array(await b.arrayBuffer());
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not load the image')); i.src = src; });
+
+/* ---------- your saved signature ---------- */
+export const mySignature = () => cfg('signature') || null; // { f, w, h, at } synced via Drive settings
+export const signName = () => cfg('signName') || '';
+let sigCache = null;
+async function signatureImage() {
+  const s = mySignature(); if (!s) return null;
+  if (sigCache?.f === s.f) return sigCache.img;
+  const img = await loadImg(await state.backend.fileUrl(s.f));
+  sigCache = { f: s.f, img }; return img;
+}
+
+// Big drawing pad. Smooth strokes, thicker when slow. Saved as a trimmed transparent PNG.
+export function drawSignature(done) {
+  let ink = cfg('signInk') || '#1a2f8a';
+  const s = openSheet(`<h3>✍️ Your signature</h3>
+    <p class="small muted">Sign with your finger in the box — turning the phone sideways gives you more room.</p>
+    <div class="sigpad-wrap"><canvas id="sp"></canvas><div class="sig-line"></div><span class="sig-x">✕</span></div>
+    <div class="row wrap"><div class="seg" id="sp-ink"><button data-ink="#1a2f8a" class="${ink === '#1a2f8a' ? 'on' : ''}">🔵 Blue</button><button data-ink="#111111" class="${ink === '#111111' ? 'on' : ''}">⚫ Black</button></div>
+      <span class="grow"></span><button class="btn small" id="sp-undo">↶ Undo</button><button class="btn small" id="sp-clear">Clear</button></div>
+    <label>Name to print under it <small>(optional)</small><input id="sp-name" value="${esc(signName())}" placeholder="Your full name"></label>
+    <button class="btn primary block" id="sp-save">Save signature</button>`, { wide: false });
+  const c = $('#sp', s.el), g = c.getContext('2d');
+  const strokes = []; let cur = null;
+  const fit = () => {
+    const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); redraw();
+  };
+  const seg = (pts, color) => {
+    g.strokeStyle = color; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], m = i < pts.length - 1 ? { x: (b.x + pts[i + 1].x) / 2, y: (b.y + pts[i + 1].y) / 2 } : b;
+      g.lineWidth = b.w; g.beginPath(); g.moveTo(i === 1 ? a.x : (a.x + b.x) / 2, i === 1 ? a.y : (a.y + b.y) / 2); g.quadraticCurveTo(b.x, b.y, m.x, m.y); g.stroke();
+    }
+    if (pts.length === 1) { g.fillStyle = color; g.beginPath(); g.arc(pts[0].x, pts[0].y, pts[0].w / 2, 0, 7); g.fill(); }
+  };
+  const redraw = () => { g.clearRect(0, 0, c.width, c.height); strokes.forEach(st => seg(st, ink)); };
+  const pos = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }; };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); const p = pos(e); cur = [{ ...p, w: 2.6 }]; strokes.push(cur); redraw(); });
+  c.addEventListener('pointermove', e => {
+    if (!cur) return; e.preventDefault();
+    for (const ev of e.getCoalescedEvents?.() || [e]) {
+      const p = pos(ev), last = cur[cur.length - 1], d = Math.hypot(p.x - last.x, p.y - last.y);
+      if (d < 1.2) continue;
+      const v = d / Math.max(1, p.t - last.t); // px per ms: faster = thinner, like a real pen
+      cur.push({ ...p, w: Math.max(1.4, Math.min(3.6, 3.8 - v * 1.4)) * 0.6 + last.w * 0.4 });
+    }
+    redraw();
+  });
+  const end = () => { cur = null; };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  $$('[data-ink]', s.el).forEach(b => b.onclick = () => { ink = b.dataset.ink; $$('[data-ink]', s.el).forEach(x => x.classList.toggle('on', x === b)); redraw(); });
+  $('#sp-undo', s.el).onclick = () => { strokes.pop(); redraw(); };
+  $('#sp-clear', s.el).onclick = () => { strokes.length = 0; redraw(); };
+  requestAnimationFrame(fit); window.addEventListener('resize', fit);
+  $('#sp-save', s.el).onclick = async () => {
+    if (!strokes.length || strokes.flat().length < 6) return toast('Draw your signature first');
+    // trim to the ink, at 3× for crisp prints
+    const xs = strokes.flat().map(p => p.x), ys = strokes.flat().map(p => p.y), pad = 8, k = 3;
+    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+    const out = document.createElement('canvas'); out.width = Math.round(w * k); out.height = Math.round(h * k);
+    const og = out.getContext('2d'); og.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    const keep = g; // reuse the stroke renderer on the output canvas
+    const draw = (gg, pts) => { gg.strokeStyle = ink; gg.fillStyle = ink; gg.lineCap = 'round'; gg.lineJoin = 'round'; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], m = i < pts.length - 1 ? { x: (b.x + pts[i + 1].x) / 2, y: (b.y + pts[i + 1].y) / 2 } : b; gg.lineWidth = b.w; gg.beginPath(); gg.moveTo(i === 1 ? a.x : (a.x + b.x) / 2, i === 1 ? a.y : (a.y + b.y) / 2); gg.quadraticCurveTo(b.x, b.y, m.x, m.y); gg.stroke(); } if (pts.length === 1) { gg.beginPath(); gg.arc(pts[0].x, pts[0].y, pts[0].w / 2, 0, 7); gg.fill(); } };
+    strokes.forEach(st => draw(og, st)); void keep;
+    const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+    const btn = $('#sp-save', s.el); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const old = mySignature();
+      const f = await state.backend.putFile(blob, 'signature.png');
+      setShared('signature', { f, w: out.width, h: out.height, at: Date.now() });
+      setShared('signName', $('#sp-name', s.el).value.trim()); setShared('signInk', ink);
+      if (old?.f) state.backend.deleteFile(old.f).catch(() => {});
+      sigCache = null; window.removeEventListener('resize', fit);
+      s.close(); toast('Signature saved ✍️'); done?.();
+    } catch (e) { btn.disabled = false; btn.textContent = 'Save signature'; toast('Could not save: ' + e.message, 4000); }
+  };
+}
+
+// Settings card
+export async function signatureSettingsHtml() {
+  const s = mySignature();
+  let preview = '';
+  if (s) { try { preview = `<img class="sig-prev" src="${await state.backend.fileUrl(s.f)}" alt="Your signature">`; } catch { preview = ''; } }
+  return `${preview || '<p class="small muted">No signature saved yet. Draw it once and use it to sign bills and receipts for claims.</p>'}
+    ${signName() ? `<p class="small">Printed name: <b>${esc(signName())}</b></p>` : ''}
+    <button class="btn" id="sig-draw">${s ? '✍️ Redraw signature' : '✍️ Draw my signature'}</button>`;
+}
+
+/* ---------- placing the signature on a document ---------- */
+const POS_KEY = 'lu.signpos';
+const defaultPos = { sig: { x: 0.56, y: 0.78, w: 0.32 }, date: { x: 0.56, y: 0.9, w: 0.2 }, name: { x: 0.56, y: 0.94, w: 0.26 } };
+const lastPos = () => { try { return { ...defaultPos, ...JSON.parse(localStorage.getItem(POS_KEY) || '{}') }; } catch { return defaultPos; } };
+// text stamps are drawn to canvas too, so any script (Hindi, Tamil…) works in PDFs
+function textStamp(text, ink) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), size = 64;
+  g.font = `500 ${size}px system-ui, sans-serif`; const w = Math.ceil(g.measureText(text).width) + 16;
+  c.width = w; c.height = Math.round(size * 1.35);
+  g.font = `500 ${size}px system-ui, sans-serif`; g.fillStyle = ink; g.textBaseline = 'middle'; g.fillText(text, 8, c.height / 2);
+  return c;
+}
+
+// Pages of a file, as images to show: [{ kind:'image'|'pdf', src, w, h, pageIndex }]
+async function pagesOf(file) {
+  if (file.mime === 'application/pdf') {
+    const lib = await pdfjs();
+    const pdf = await lib.getDocument({ data: await blobBytes(await state.backend.fileBlob(file.f)) }).promise;
+    const out = [];
+    for (let i = 1; i <= Math.min(pdf.numPages, 20); i++) {
+      const page = await pdf.getPage(i), vp1 = page.getViewport({ scale: 1 }), scale = Math.min(2.2, 1400 / vp1.width), vp = page.getViewport({ scale });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      out.push({ kind: 'pdf', src: c.toDataURL('image/jpeg', 0.85), w: vp.width, h: vp.height, pageIndex: i - 1 });
+    }
+    return out;
+  }
+  const img = await loadImg(await state.backend.fileUrl(file.f));
+  return [{ kind: 'image', src: img.src, w: img.naturalWidth, h: img.naturalHeight, pageIndex: 0 }];
+}
+
+// Full-screen signer. queue: more document ids to sign after this one ("Sign all").
+export async function signDoc(docId, { queue = [], onDone } = {}) {
+  if (!mySignature()) return drawSignature(() => signDoc(docId, { queue, onDone }));
+  const d = get('documents', docId); if (!d) return;
+  const files = (d.files || []).filter(f => f.mime === 'application/pdf' || (f.mime || 'image/jpeg').startsWith('image/'));
+  if (!files.length) { toast('Add a photo or PDF of the bill first'); return; }
+  const ink = cfg('signInk') || '#1a2f8a';
+  const sigImg = await signatureImage();
+  const stamps = { sig: { on: true, img: sigImg }, date: { on: !!cfg('signDate'), img: textStamp(fmtDate(today()), ink) }, name: { on: !!(cfg('signShowName') && signName()), img: signName() ? textStamp(signName(), ink) : null } };
+  const pos = lastPos();
+  let fileIdx = d.signedFrom?.file ?? 0, pages = [], pageIdx = 0;
+  const wrap = document.createElement('div'); wrap.className = 'signer';
+  wrap.innerHTML = `<div class="sg-top"><b class="grow">${esc(d.title || 'Document')}</b>${queue.length ? `<small>${queue.length} more after this</small>` : ''}<button class="gal-btn" id="sg-x" aria-label="Close">✕</button></div>
+    <div class="sg-pick" id="sg-pick"></div>
+    <div class="sg-body"><div class="sg-page" id="sg-page"><div class="spinner"></div></div></div>
+    <div class="sg-hint small">Drag the signature where it should go, or tap the spot. Drag the corner ◢ to resize.</div>
+    <div class="sg-bar"><div class="chips"><button class="chip ${stamps.date.on ? 'on' : ''}" data-st="date">📅 Date</button>${signName() ? `<button class="chip ${stamps.name.on ? 'on' : ''}" data-st="name">🔤 Name</button>` : ''}<button class="chip" id="sg-redraw">✍️ Redraw</button></div>
+      <div class="row"><button class="btn grow" id="sg-skip">${queue.length ? 'Skip' : 'Cancel'}</button><button class="btn primary grow" id="sg-save">✓ Save signed copy</button></div></div>`;
+  document.body.appendChild(wrap); document.body.classList.add('noscroll');
+  const close = () => { wrap.remove(); if (!$('.sheet-wrap')) document.body.classList.remove('noscroll'); };
+  const pageEl = $('#sg-page', wrap);
+
+  const place = () => {
+    const pg = pages[pageIdx]; if (!pg) return;
+    pageEl.innerHTML = `<img class="sg-img" src="${pg.src}" alt="">` + Object.entries(stamps).filter(([, s]) => s.on && s.img).map(([k, s]) => {
+      const p = pos[k], ar = (s.img.naturalHeight || s.img.height) / (s.img.naturalWidth || s.img.width);
+      return `<div class="sg-stamp ${k}" data-k="${k}" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;aspect-ratio:${1 / ar}"><img src="${s.img.src || s.img.toDataURL()}" alt="" draggable="false"><span class="sg-rs" data-rs="${k}">◢</span></div>`;
+    }).join('');
+    // keep stamps on the page
+    const clamp = k => { const s = stamps[k], ar = (s.img.naturalHeight || s.img.height) / (s.img.naturalWidth || s.img.width), hFrac = pos[k].w * ar * pg.w / pg.h; pos[k].x = Math.min(Math.max(0, pos[k].x), 1 - pos[k].w); pos[k].y = Math.min(Math.max(0, pos[k].y), 1 - hFrac); };
+    Object.keys(stamps).forEach(k => stamps[k].on && stamps[k].img && clamp(k));
+    $$('.sg-stamp', pageEl).forEach(el => { const k = el.dataset.k; el.style.left = pos[k].x * 100 + '%'; el.style.top = pos[k].y * 100 + '%'; });
+    let drag = null;
+    pageEl.onpointerdown = e => {
+      const r = pageEl.getBoundingClientRect(), rs = e.target.closest('[data-rs]'), st = e.target.closest('.sg-stamp');
+      if (rs) { const k = rs.dataset.rs; drag = { k, mode: 'resize', sx: e.clientX, w0: pos[k].w, r }; }
+      else if (st) { const k = st.dataset.k; drag = { k, mode: 'move', sx: e.clientX, sy: e.clientY, x0: pos[k].x, y0: pos[k].y, r }; }
+      else { // tap the page: move the signature there (centred)
+        const s = stamps.sig, ar = s.img.naturalHeight / s.img.naturalWidth;
+        pos.sig.x = (e.clientX - r.left) / r.width - pos.sig.w / 2; pos.sig.y = (e.clientY - r.top) / r.height - (pos.sig.w * ar * r.width / r.height) / 2; place(); return;
+      }
+      pageEl.setPointerCapture(e.pointerId); e.preventDefault();
+    };
+    pageEl.onpointermove = e => {
+      if (!drag) return; const { k, r } = drag;
+      if (drag.mode === 'move') { pos[k].x = drag.x0 + (e.clientX - drag.sx) / r.width; pos[k].y = drag.y0 + (e.clientY - drag.sy) / r.height; }
+      else pos[k].w = Math.min(0.9, Math.max(0.06, drag.w0 + (e.clientX - drag.sx) / r.width));
+      clamp(k);
+      const el = $(`.sg-stamp[data-k="${k}"]`, pageEl); el.style.left = pos[k].x * 100 + '%'; el.style.top = pos[k].y * 100 + '%'; el.style.width = pos[k].w * 100 + '%';
+    };
+    pageEl.onpointerup = pageEl.onpointercancel = () => { drag = null; };
+  };
+  const pick = () => {
+    $('#sg-pick', wrap).innerHTML = (files.length > 1 ? files.map((f, i) => `<button class="chip ${i === fileIdx ? 'on' : ''}" data-fi="${i}">${f.mime === 'application/pdf' ? '📄' : '🖼️'} ${esc((f.name || `File ${i + 1}`).slice(0, 18))}</button>`).join('') : '')
+      + (pages.length > 1 ? pages.map((p, i) => `<button class="chip ${i === pageIdx ? 'on' : ''}" data-pi="${i}">Page ${i + 1}</button>`).join('') : '');
+    $$('[data-fi]', wrap).forEach(b => b.onclick = () => loadFile(+b.dataset.fi));
+    $$('[data-pi]', wrap).forEach(b => b.onclick = () => { pageIdx = +b.dataset.pi; pick(); place(); });
+  };
+  const loadFile = async i => {
+    fileIdx = i; pageEl.innerHTML = '<div class="spinner"></div>';
+    try { pages = await pagesOf(files[i]); pageIdx = Math.min(d.signedFrom?.file === i ? d.signedFrom.page || 0 : pages.length - 1, pages.length - 1); pick(); place(); }
+    catch (e) { pageEl.innerHTML = `<p class="warn small">Could not open this file: ${esc(e.message)}</p>`; }
+  };
+  $$('[data-st]', wrap).forEach(b => b.onclick = () => { const k = b.dataset.st; stamps[k].on = !stamps[k].on; b.classList.toggle('on', stamps[k].on); setShared(k === 'date' ? 'signDate' : 'signShowName', stamps[k].on); place(); });
+  $('#sg-redraw', wrap).onclick = () => { close(); drawSignature(() => signDoc(docId, { queue, onDone })); };
+  $('#sg-x', wrap).onclick = () => { close(); onDone?.(); };
+  $('#sg-skip', wrap).onclick = () => { close(); if (queue.length) signDoc(queue[0], { queue: queue.slice(1), onDone }); else onDone?.(); };
+  $('#sg-save', wrap).onclick = async () => {
+    const btn = $('#sg-save', wrap); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const rec = await flatten(files[fileIdx], pages[pageIdx], stamps, pos, d);
+      localStorage.setItem(POS_KEY, JSON.stringify({ sig: pos.sig, date: pos.date, name: pos.name })); // next time it lands here
+      const x = get('documents', docId), old = x.signedFile;
+      x.signedFile = { ...rec, at: Date.now() }; x.signedFrom = { file: fileIdx, page: pageIdx };
+      upsert('documents', x);
+      if (old?.f) [old.f, old.t].filter(Boolean).forEach(id => state.backend.deleteFile(id).catch(() => {}));
+      close(); toast(queue.length ? `Signed ✍️ — next: ${get('documents', queue[0])?.title || 'document'}` : 'Signed copy saved ✍️');
+      if (queue.length) signDoc(queue[0], { queue: queue.slice(1), onDone }); else onDone?.();
+    } catch (e) { btn.disabled = false; btn.textContent = '✓ Save signed copy'; toast('Could not save: ' + e.message, 5000); }
+  };
+  await loadFile(Math.min(fileIdx, files.length - 1));
+}
+
+// Burn the stamps into the document: a new JPEG for photos, a new PDF (original + signature) for PDFs.
+async function flatten(file, pg, stamps, pos, d) {
+  const used = Object.entries(stamps).filter(([, s]) => s.on && s.img);
+  const name = `${(d.title || 'document').replace(/[^\w-]+/g, '-').slice(0, 40)}-signed`;
+  if (file.mime === 'application/pdf') {
+    const L = await pdflib();
+    const doc = await L.PDFDocument.load(await blobBytes(await state.backend.fileBlob(file.f)));
+    const page = doc.getPages()[pg.pageIndex], box = page.getCropBox ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+    for (const [k, s] of used) {
+      const src = s.img instanceof HTMLCanvasElement ? s.img : (() => { const c = document.createElement('canvas'); c.width = s.img.naturalWidth; c.height = s.img.naturalHeight; c.getContext('2d').drawImage(s.img, 0, 0); return c; })();
+      const png = await doc.embedPng(await blobBytes(await new Promise(r => src.toBlob(r, 'image/png'))));
+      const w = pos[k].w * box.width, h = w * src.height / src.width;
+      page.drawImage(png, { x: box.x + pos[k].x * box.width, y: box.y + box.height - pos[k].y * box.height - h, width: w, height: h });
+    }
+    const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+    return { f: await uploadRaw(blob, `${name}.pdf`), mime: 'application/pdf', name: `${name}.pdf` };
+  }
+  const img = await loadImg(pg.src);
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  for (const [k, s] of used) { const w = pos[k].w * c.width, sw = s.img.naturalWidth || s.img.width, sh = s.img.naturalHeight || s.img.height; g.drawImage(s.img, pos[k].x * c.width, pos[k].y * c.height, w, w * sh / sw); }
+  const full = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  const thumb = await compressImage(full, 420, 0.75);
+  const [f, t] = await Promise.all([state.backend.putFile(full, `${name}.jpg`), state.backend.putFile(thumb, `${name}_thumb.jpg`)]);
+  return { f, t, mime: 'image/jpeg', name: `${name}.jpg` };
+}
+
+/* ---------- sharing & the claim pack ---------- */
+async function shareFiles(files, title) {
+  if (navigator.canShare?.({ files })) { try { await navigator.share({ files, title }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  toast('Saved'); return true;
+}
+// one signed document, as PDF (photos get wrapped) or the image itself
+export async function shareSigned(d, asPdf = true) {
+  const s = d.signedFile; if (!s) return;
+  const blob = await state.backend.fileBlob(s.f);
+  if (s.mime === 'application/pdf' || !asPdf) return shareFiles([new File([blob], s.name || 'signed', { type: s.mime })], d.title);
+  const L = await pdflib(), doc = await L.PDFDocument.create();
+  await addImagePage(doc, blob);
+  return shareFiles([new File([await doc.save()], (s.name || 'signed').replace(/\.jpg$/, '') + '.pdf', { type: 'application/pdf' })], d.title);
+}
+async function addImagePage(doc, blob) {
+  const jpg = await doc.embedJpg(await blobBytes(blob));
+  const A4 = [595.28, 841.89], m = 24, k = Math.min((A4[0] - 2 * m) / jpg.width, (A4[1] - 2 * m) / jpg.height);
+  const page = doc.addPage(A4); page.drawImage(jpg, { x: (A4[0] - jpg.width * k) / 2, y: (A4[1] - jpg.height * k) / 2, width: jpg.width * k, height: jpg.height * k });
+}
+// WinAnsi-safe text for the cover page's standard font
+const safe = s => String(s ?? '').replace(/₹/g, 'Rs. ').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+
+export async function claimPack(docs, { title = 'Reimbursement claim' } = {}) {
+  const L = await pdflib(), doc = await L.PDFDocument.create();
+  const font = await doc.embedFont(L.StandardFonts.Helvetica), bold = await doc.embedFont(L.StandardFonts.HelveticaBold);
+  // cover page: one line per receipt + total
+  let page = doc.addPage([595.28, 841.89]), y = 790;
+  const txt = (s, x, yy, o = {}) => page.drawText(safe(s), { x, y: yy, size: o.size || 10, font: o.bold ? bold : font, color: L.rgb(...(o.c || [0.1, 0.1, 0.1])) });
+  txt(title, 48, y, { size: 20, bold: true }); y -= 22;
+  txt([signName(), `Prepared ${fmtDate(today())}`, `${docs.length} receipt${docs.length === 1 ? '' : 's'}`].filter(Boolean).join('  ·  '), 48, y, { c: [0.4, 0.4, 0.4] }); y -= 30;
+  const cols = [48, 118, 330, 470];
+  ['Date', 'Item', 'Vendor', 'Amount'].forEach((h, i) => txt(h.toUpperCase(), cols[i], y, { size: 8, bold: true, c: [0.45, 0.45, 0.45] })); y -= 6;
+  page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 0.6, color: L.rgb(0.8, 0.8, 0.8) }); y -= 16;
+  const totals = {};
+  docs.forEach((d, i) => {
+    if (y < 80) { page = doc.addPage([595.28, 841.89]); y = 790; }
+    const cur = docSym(d), amt = +d.amount || 0; if (amt) totals[cur] = (totals[cur] || 0) + amt;
+    txt(fmtDate(d.date), cols[0], y); txt(`${i + 1}. ${d.title || ''}`.slice(0, 40), cols[1], y); txt((d.vendor || '').slice(0, 26), cols[2], y);
+    txt(amt ? fmtMoney(amt, cur) : '', cols[3], y, { bold: true });
+    if (!d.signedFile) txt('(unsigned)', cols[3] + 70, y, { size: 7, c: [0.6, 0.3, 0.2] });
+    y -= 18;
+  });
+  page.drawLine({ start: { x: 48, y: y + 8 }, end: { x: 547, y: y + 8 }, thickness: 0.6, color: L.rgb(0.8, 0.8, 0.8) }); y -= 8;
+  txt('Total', cols[2], y, { bold: true, size: 11 }); txt(Object.entries(totals).map(([c, v]) => fmtMoney(v, c)).join(' + '), cols[3], y, { bold: true, size: 11 }); y -= 50;
+  const sig = mySignature();
+  if (sig) {
+    const png = await doc.embedPng(await blobBytes(await state.backend.fileBlob(sig.f)));
+    const w = 140, h = w * png.height / png.width; if (y - h < 60) { page = doc.addPage([595.28, 841.89]); y = 790; }
+    page.drawImage(png, { x: 48, y: y - h, width: w, height: h }); y -= h + 4;
+    page.drawLine({ start: { x: 48, y }, end: { x: 248, y }, thickness: 0.6, color: L.rgb(0.3, 0.3, 0.3) });
+    txt([signName(), fmtDate(today())].filter(Boolean).join('  ·  '), 48, y - 12, { size: 9, c: [0.4, 0.4, 0.4] });
+  }
+  // then every receipt: signed copy if there is one, else the original files
+  for (const d of docs) {
+    const parts = d.signedFile ? [d.signedFile] : (d.files || []);
+    for (const f of parts) {
+      const blob = await state.backend.fileBlob(f.f); if (!blob) continue;
+      if (f.mime === 'application/pdf') { const src = await L.PDFDocument.load(await blobBytes(blob)); (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); }
+      else await addImagePage(doc, blob);
+    }
+  }
+  const name = `claim-${today()}.pdf`;
+  return shareFiles([new File([await doc.save()], name, { type: 'application/pdf' })], title);
+}
+
+// Sheet: choose which claims go into the pack
+export function claimPackSheet(candidates, after) {
+  const sel = new Set(candidates.filter(d => d.reimbStatus === 'pending').map(d => d.id));
+  const s = openSheet(`<h3>📎 Claim pack</h3><p class="small muted">One PDF to submit: a cover page listing each receipt with the total and your signature, then every signed receipt.</p>
+    <div class="cp-list">${candidates.map(d => `<label class="check"><input type="checkbox" data-cp="${d.id}" ${sel.has(d.id) ? 'checked' : ''}><span class="grow">${esc(d.title || 'Untitled')}<br><small class="muted">${fmtDate(d.date)}${d.amount ? ' · ' + fmtMoney(d.amount, docSym(d)) : ''} · ${d.signedFile ? '✍️ signed' : (d.files || []).length ? '⚠️ not signed' : 'no file'}</small></span></label>`).join('')}</div>
+    <label>Title<input id="cp-t" value="Reimbursement claim — ${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}"></label>
+    <button class="btn primary block" id="cp-go">Make PDF</button>`);
+  $$('[data-cp]', s.el).forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.cp) : sel.delete(c.dataset.cp); });
+  $('#cp-go', s.el).onclick = async () => {
+    const docs = candidates.filter(d => sel.has(d.id)); if (!docs.length) return toast('Pick at least one');
+    const b = $('#cp-go', s.el); b.disabled = true; b.textContent = 'Making PDF…';
+    try {
+      const ok = await claimPack(docs, { title: $('#cp-t', s.el).value.trim() || 'Reimbursement claim' });
+      s.close();
+      if (ok && docs.some(d => d.reimbStatus === 'pending')) {
+        const m = openSheet(`<h3>Sent it?</h3><p class="small">Mark the ${docs.filter(d => d.reimbStatus === 'pending').length} claim(s) in this pack as submitted today?</p><div class="row"><button class="btn grow" id="cm-no">Not yet</button><button class="btn primary grow" id="cm-yes">📨 Mark submitted</button></div>`);
+        $('#cm-no', m.el).onclick = () => m.close();
+        $('#cm-yes', m.el).onclick = () => { docs.filter(d => d.reimbStatus === 'pending').forEach(d => upsert('documents', { ...get('documents', d.id), reimbStatus: 'submitted', reimbSubmittedOn: today() })); m.close(); toast('Marked as submitted'); after?.(); };
+      }
+    } catch (e) { b.disabled = false; b.textContent = 'Make PDF'; toast('Could not make the PDF: ' + e.message, 5000); }
+  };
+}
+export const needsSignature = () => live('documents').filter(d => ['pending', 'submitted'].includes(d.reimbStatus) && (d.files || []).length && !d.signedFile);

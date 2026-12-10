@@ -59,7 +59,7 @@ export function quickAdd() {
 const filesOf = {
   trips: t => [...(t.bookings || []).flatMap(b => b.files || []), ...(t.journal || []).flatMap(j => j.photos || [])],
   houses: h => [...(h.photos || []), ...live('inspections').filter(i => i.houseId === h.id).flatMap(i => i.rooms.flatMap(r => r.items.flatMap(it => it.photos || [])))],
-  documents: d => d.files || [],
+  documents: d => [...(d.files || []), ...(d.signedFile ? [d.signedFile] : [])],
 };
 const cascade = { houses: h => [...live('inspections').filter(i => i.houseId === h.id).map(i => ['inspections', i.id]), ...live('homes').filter(x => x.houseId === h.id).map(x => ['homes', x.id])] };
 const label = (c, r) => r.title || r.name || ({ documents: 'Document', houses: 'House', trips: 'Trip', lists: 'List', notes: 'Note', watch: 'Title' }[c] || 'Item');

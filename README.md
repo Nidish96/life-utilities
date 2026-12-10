@@ -6,6 +6,10 @@ A personal web app built for your phone. The main parts:
 - **🔑 Houses**: log each viewing with camera photos, GPS location, price, size, a checklist, pros and cons, and a rating. You get a map of everything you've seen and a summary report that compares the houses (written by Claude, printable as a PDF).
 - **✈️ Trips**: plan a trip day by day and keep it up to date while you travel. It holds places, hotel and travel bookings with tickets, tips people gave you, a map, a journal, packing and expenses.
 - **🧾 Docs**: snap a bill, invoice, warranty card or prescription, and Claude reads it and fills in the form (amount, vendor, warranty end date, medicines and dosage). The list is searchable, and the app warns you when a warranty is about to run out.
+- **✍️ Signing receipts for claims**:
+  - **Save your signature once:** Settings → *My signature*, or the first time you sign. Draw it with your finger on the large pad (sideways gives more room), in blue or black. You can add your printed name.
+  - **Sign a bill:** on any bill or document with a photo or PDF, tap **✍️ Sign**. Your signature appears where you placed it last time; drag it, tap a spot to move it there, or drag the ◢ corner to resize. Add 📅 Date and 🔤 Name stamps if your office wants them, then **Save signed copy**. Photos get a signed copy next to the original; PDFs get the signature embedded in the PDF itself. **📤 Share signed** sends it as a PDF.
+  - **On 💸 Reimbursements:** **✍️ Sign N receipts** goes through every unsigned claim one after another. **📎 Claim pack PDF** makes one file to submit: a cover page listing each receipt with the total, your signature and the date, then every signed receipt. It then offers to mark those claims as submitted.
   - **💸 Reimbursements**: tick *"I need to claim this back"* on any bill (or tap 💸 Reimbursements → ＋) to track purchases you'll get paid back for: who pays (employer, insurance, a friend), the claim deadline, and the status (⏳ To claim → 📨 Submitted → ✅ Received / Rejected). You see totals still to claim and awaiting payment, get reminders before the deadline, and can download a CSV for your expense report.
 
 **Hosting:** the app is static files on GitHub Pages, with no build step and no server.
@@ -154,6 +158,7 @@ js/ai.js              Claude/Gemini calls and prompts, Wikipedia + OpenStreetMap
 js/enrich.js          background lookup queue
 js/connect.js         sign-in, moving data to Drive
 js/uploads.js         background photo upload queue
+js/sign.js            signature pad, signing photos/PDFs, claim pack PDF
 js/houseshare.js      one-page house summary (image / PDF) for sharing
 js/inspectreport.js   move-in condition report (A4 pages → PDF / images)
 js/geo.js             map links & coordinates, place search, pick-on-map
