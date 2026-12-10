@@ -115,6 +115,44 @@ function textStamp(text, ink) {
   return c;
 }
 
+/* ---------- making stamps readable on any background ---------- */
+const dims = im => [im.naturalWidth || im.width, im.naturalHeight || im.height];
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+// recolour the ink (keeps the stroke shape and smooth edges)
+function tint(src, color) {
+  const [w, h] = dims(src), c = canvasOf(w, h), g = c.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, w, h);
+  return c;
+}
+// ink colour + optional contrasting outline ("halo") + optional patch behind it
+function styled(src, { color, halo, patch }) {
+  const ink = tint(src, color), [w, h] = dims(ink);
+  const r = halo ? Math.max(2, Math.round(Math.min(w, h) * 0.04)) : 0, pp = patch ? Math.round(Math.max(8, h * 0.16)) : 0, pad = r + pp;
+  const c = canvasOf(w + 2 * pad, h + 2 * pad), g = c.getContext('2d');
+  if (patch) {
+    g.fillStyle = patch; g.globalAlpha = 0.94; g.beginPath();
+    g.roundRect ? g.roundRect(0, 0, c.width, c.height, Math.min(c.height / 4, 24)) : g.rect(0, 0, c.width, c.height); g.fill(); g.globalAlpha = 1;
+  }
+  if (halo) { const hc = tint(src, halo); for (let a = 0; a < 16; a++) g.drawImage(hc, pad + Math.cos(a * Math.PI / 8) * r, pad + Math.sin(a * Math.PI / 8) * r); }
+  g.drawImage(ink, pad, pad);
+  return c;
+}
+// average brightness (0 dark … 1 light) of a region of the page, from a small copy of it
+function lumSampler(src) {
+  return loadImg(src).then(img => {
+    const W = 240, H = Math.round(W * img.naturalHeight / img.naturalWidth), c = canvasOf(W, H), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H).data;
+    return (x, y, w, h) => {
+      const x0 = Math.max(0, Math.floor(x * W)), y0 = Math.max(0, Math.floor(y * H)), x1 = Math.min(W, Math.ceil((x + w) * W)), y1 = Math.min(H, Math.ceil((y + h) * H));
+      let sum = 0, n = 0;
+      for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { const i = (yy * W + xx) * 4; sum += (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255; n++; }
+      return n ? sum / n : null;
+    };
+  }).catch(() => null);
+}
+const INKS = { blue: '#1a2f8a', black: '#111111', white: '#ffffff' };
+
 // Pages of a file, as images to show: [{ kind:'image'|'pdf', src, w, h, pageIndex }]
 async function pagesOf(file) {
   if (file.mime === 'application/pdf') {
@@ -139,17 +177,45 @@ export async function signDoc(docId, { queue = [], onDone } = {}) {
   const d = get('documents', docId); if (!d) return;
   const files = (d.files || []).filter(f => f.mime === 'application/pdf' || (f.mime || 'image/jpeg').startsWith('image/'));
   if (!files.length) { toast('Add a photo or PDF of the bill first'); return; }
-  const ink = cfg('signInk') || '#1a2f8a';
+  const baseInk = cfg('signInk') || '#1a2f8a';
   const sigImg = await signatureImage();
-  const stamps = { sig: { on: true, img: sigImg }, date: { on: !!cfg('signDate'), img: textStamp(fmtDate(today()), ink) }, name: { on: !!(cfg('signShowName') && signName()), img: signName() ? textStamp(signName(), ink) : null } };
+  // the shapes; colour/outline/patch are applied per page so they stay readable on dark receipts
+  const srcs = { sig: sigImg, date: textStamp(fmtDate(today()), '#000'), name: signName() ? textStamp(signName(), '#000') : null };
+  const stamps = { sig: { on: true, img: sigImg }, date: { on: !!cfg('signDate'), img: srcs.date }, name: { on: !!(cfg('signShowName') && signName()), img: srcs.name } };
   const pos = lastPos();
+  let inkMode = cfg('signStampInk') || 'auto', outline = !!cfg('signOutline'), patch = !!cfg('signPatch'), lumAt = null;
+  // pick the look for one stamp: in Auto, white ink on dark areas, a light outline on mid tones
+  const lookFor = k => {
+    if (inkMode !== 'auto') { const color = INKS[inkMode]; return patch ? { color, patch: color === '#ffffff' ? '#222222' : '#ffffff' } : { color, halo: outline ? (color === '#ffffff' ? 'rgba(0,0,0,.85)' : '#ffffff') : null }; }
+    if (patch) return { color: baseInk, patch: '#ffffff' };
+    const pg = pages[pageIdx], [w, h] = dims(srcs[k]), hFrac = pg ? pos[k].w * (h / w) * pg.w / pg.h : 0.05;
+    const L = lumAt ? lumAt(pos[k].x, pos[k].y, pos[k].w, hFrac) : null;
+    if (L !== null && L < 0.42) return { color: '#ffffff', halo: 'rgba(0,0,0,.85)', auto: 'white' };
+    if (L !== null && L < 0.68) return { color: baseInk, halo: '#ffffff', auto: 'outlined' };
+    return { color: baseInk, halo: outline ? '#ffffff' : null, auto: 'normal' };
+  };
+  const looks = {};
+  // rebuild the stamps whose look changed; returns true if anything changed
+  const restyle = () => {
+    let changed = false;
+    for (const k of Object.keys(stamps)) {
+      if (!srcs[k]) continue;
+      const lk = lookFor(k), key = JSON.stringify(lk);
+      if (looks[k] !== key) { looks[k] = key; stamps[k].img = styled(srcs[k], lk); changed = true; }
+    }
+    const a = $('[data-ink="auto"]', wrap), sl = JSON.parse(looks.sig || '{}');
+    if (a) a.textContent = inkMode === 'auto' && !patch ? `Auto${sl.auto === 'white' ? ' · white' : sl.auto === 'outlined' ? ' · outlined' : ''}` : 'Auto';
+    return changed;
+  };
   let fileIdx = d.signedFrom?.file ?? 0, pages = [], pageIdx = 0;
   const wrap = document.createElement('div'); wrap.className = 'signer';
   wrap.innerHTML = `<div class="sg-top"><b class="grow">${esc(d.title || 'Document')}</b>${queue.length ? `<small>${queue.length} more after this</small>` : ''}<button class="gal-btn" id="sg-x" aria-label="Close">✕</button></div>
     <div class="sg-pick" id="sg-pick"></div>
     <div class="sg-body"><div class="sg-page" id="sg-page"><div class="spinner"></div></div></div>
     <div class="sg-hint small">Drag the signature where it should go, or tap the spot. Drag the corner ◢ to resize.</div>
-    <div class="sg-bar"><div class="chips"><button class="chip ${stamps.date.on ? 'on' : ''}" data-st="date">📅 Date</button>${signName() ? `<button class="chip ${stamps.name.on ? 'on' : ''}" data-st="name">🔤 Name</button>` : ''}<button class="chip" id="sg-redraw">✍️ Redraw</button></div>
+    <div class="sg-bar"><div class="sg-ink"><span class="small muted">Ink</span><div class="seg">${['auto', 'blue', 'black', 'white'].map(k => `<button data-ink="${k}" class="${inkMode === k ? 'on' : ''}">${k === 'auto' ? 'Auto' : k === 'blue' ? '🔵' : k === 'black' ? '⚫' : '⚪'}</button>`).join('')}</div>
+        <button class="chip ${outline ? 'on' : ''}" data-opt="outline" title="Contrasting edge">✨ Outline</button><button class="chip ${patch ? 'on' : ''}" data-opt="patch" title="Small white label behind it">▭ White patch</button></div>
+      <div class="chips"><button class="chip ${stamps.date.on ? 'on' : ''}" data-st="date">📅 Date</button>${signName() ? `<button class="chip ${stamps.name.on ? 'on' : ''}" data-st="name">🔤 Name</button>` : ''}<button class="chip" id="sg-redraw">✍️ Redraw</button></div>
       <div class="row"><button class="btn grow" id="sg-skip">${queue.length ? 'Skip' : 'Cancel'}</button><button class="btn primary grow" id="sg-save">✓ Save signed copy</button></div></div>`;
   document.body.appendChild(wrap); document.body.classList.add('noscroll');
   const close = () => { wrap.remove(); if (!$('.sheet-wrap')) document.body.classList.remove('noscroll'); };
@@ -157,6 +223,7 @@ export async function signDoc(docId, { queue = [], onDone } = {}) {
 
   const place = () => {
     const pg = pages[pageIdx]; if (!pg) return;
+    restyle();
     pageEl.innerHTML = `<img class="sg-img" src="${pg.src}" alt="">` + Object.entries(stamps).filter(([, s]) => s.on && s.img).map(([k, s]) => {
       const p = pos[k], ar = (s.img.naturalHeight || s.img.height) / (s.img.naturalWidth || s.img.width);
       return `<div class="sg-stamp ${k}" data-k="${k}" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;aspect-ratio:${1 / ar}"><img src="${s.img.src || s.img.toDataURL()}" alt="" draggable="false"><span class="sg-rs" data-rs="${k}">◢</span></div>`;
@@ -171,7 +238,7 @@ export async function signDoc(docId, { queue = [], onDone } = {}) {
       if (rs) { const k = rs.dataset.rs; drag = { k, mode: 'resize', sx: e.clientX, w0: pos[k].w, r }; }
       else if (st) { const k = st.dataset.k; drag = { k, mode: 'move', sx: e.clientX, sy: e.clientY, x0: pos[k].x, y0: pos[k].y, r }; }
       else { // tap the page: move the signature there (centred)
-        const s = stamps.sig, ar = s.img.naturalHeight / s.img.naturalWidth;
+        const [sw, sh] = dims(stamps.sig.img), ar = sh / sw;
         pos.sig.x = (e.clientX - r.left) / r.width - pos.sig.w / 2; pos.sig.y = (e.clientY - r.top) / r.height - (pos.sig.w * ar * r.width / r.height) / 2; place(); return;
       }
       pageEl.setPointerCapture(e.pointerId); e.preventDefault();
@@ -183,19 +250,25 @@ export async function signDoc(docId, { queue = [], onDone } = {}) {
       clamp(k);
       const el = $(`.sg-stamp[data-k="${k}"]`, pageEl); el.style.left = pos[k].x * 100 + '%'; el.style.top = pos[k].y * 100 + '%'; el.style.width = pos[k].w * 100 + '%';
     };
-    pageEl.onpointerup = pageEl.onpointercancel = () => { drag = null; };
+    // after a move, re-check the background under the stamp (Auto ink)
+    pageEl.onpointerup = pageEl.onpointercancel = () => { if (drag && restyle()) place(); drag = null; };
   };
   const pick = () => {
     $('#sg-pick', wrap).innerHTML = (files.length > 1 ? files.map((f, i) => `<button class="chip ${i === fileIdx ? 'on' : ''}" data-fi="${i}">${f.mime === 'application/pdf' ? '📄' : '🖼️'} ${esc((f.name || `File ${i + 1}`).slice(0, 18))}</button>`).join('') : '')
       + (pages.length > 1 ? pages.map((p, i) => `<button class="chip ${i === pageIdx ? 'on' : ''}" data-pi="${i}">Page ${i + 1}</button>`).join('') : '');
     $$('[data-fi]', wrap).forEach(b => b.onclick = () => loadFile(+b.dataset.fi));
-    $$('[data-pi]', wrap).forEach(b => b.onclick = () => { pageIdx = +b.dataset.pi; pick(); place(); });
+    $$('[data-pi]', wrap).forEach(b => b.onclick = async () => { pageIdx = +b.dataset.pi; lumAt = await lumSampler(pages[pageIdx].src); pick(); place(); });
   };
   const loadFile = async i => {
     fileIdx = i; pageEl.innerHTML = '<div class="spinner"></div>';
-    try { pages = await pagesOf(files[i]); pageIdx = Math.min(d.signedFrom?.file === i ? d.signedFrom.page || 0 : pages.length - 1, pages.length - 1); pick(); place(); }
+    try { pages = await pagesOf(files[i]); pageIdx = Math.min(d.signedFrom?.file === i ? d.signedFrom.page || 0 : pages.length - 1, pages.length - 1); lumAt = await lumSampler(pages[pageIdx].src); pick(); place(); }
     catch (e) { pageEl.innerHTML = `<p class="warn small">Could not open this file: ${esc(e.message)}</p>`; }
   };
+  $$('[data-ink]', wrap).forEach(b => b.onclick = () => { inkMode = b.dataset.ink; $$('[data-ink]', wrap).forEach(x => x.classList.toggle('on', x === b)); setShared('signStampInk', inkMode); place(); });
+  $$('[data-opt]', wrap).forEach(b => b.onclick = () => {
+    if (b.dataset.opt === 'outline') { outline = !outline; setShared('signOutline', outline); } else { patch = !patch; setShared('signPatch', patch); }
+    b.classList.toggle('on'); place();
+  });
   $$('[data-st]', wrap).forEach(b => b.onclick = () => { const k = b.dataset.st; stamps[k].on = !stamps[k].on; b.classList.toggle('on', stamps[k].on); setShared(k === 'date' ? 'signDate' : 'signShowName', stamps[k].on); place(); });
   $('#sg-redraw', wrap).onclick = () => { close(); drawSignature(() => signDoc(docId, { queue, onDone })); };
   $('#sg-x', wrap).onclick = () => { close(); onDone?.(); };

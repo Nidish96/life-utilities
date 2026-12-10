@@ -301,6 +301,7 @@ img.broken { opacity: .3; }
 .sg-hint { text-align: center; opacity: .75; padding: 4px 12px; }
 .sg-bar { background: var(--card); color: var(--ink); padding: 10px 12px calc(10px + var(--safe-b)); border-radius: 16px 16px 0 0; }
 .sg-bar .chips { margin-top: 0; }
+.sg-ink { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; } .sg-ink .seg button { padding: 6px 10px; font-size: 13px; } .sg-ink .chip { font-size: 13px; padding: 5px 10px; }
 .signed-card .docimg { max-height: 50vh; object-fit: contain; }
 .sign-bar { margin: 4px 0 10px; }
 .sig-ok { color: #1d5e3f; font-weight: 600; } .sig-need { color: var(--warn); font-weight: 600; }
