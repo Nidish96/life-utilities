@@ -95,6 +95,13 @@ Open the URL on your phone. On iPhone, tap Safari's **Share** button and choose 
   - copy the number from your call log and tap **📋 Paste**, which picks the number out of whatever you copied;
   - numbers from your other houses are suggested as you type, and choosing one fills in the name and role;
   - on Android Chrome, **📇 Contacts** opens your contact picker.
+- **🛒 Shopping list for a house** (on the house page, on My home, or ＋ → *Something to buy*): what you need to buy to furnish it, room by room.
+  - **Start from the starter list** (tick what you need; things your move-in inspection found already in the house are marked "already there"), or type or paste items for a room.
+  - **Each item:** quantity, budget, must have or nice to have, a product link, notes, and **To buy → Ordered → Bought**. Tap the circle to mark it ordered or bought, with the price, store and date.
+  - **Receipts and warranties:** when you buy something, **📷 Add receipt** or **🛡️ Add warranty slip** opens Docs pre-filled with the item, store, price and date. The document stays linked, so the item shows "🧾 2 · 🛡️ till Dec 2029" and Docs reminds you before the warranty ends. You can also link a bill that's already in Docs.
+  - **Totals:** budget, spent and still to buy, with filters by room and status.
+  - **Several houses:** each house has its own list. Switch between them at the top, move or copy an item to another house, or copy a whole list (optionally only what wasn't bought).
+  - **⋯ menu:** share what's left to buy, download a spreadsheet (CSV), add from the starter list.
 - **Setting a location** (houses and landmarks): **🗺️ Search / paste a link** opens a map with a pin. You can:
   - paste a **Google Maps link**, or the text you get from Google Maps → *Share*;
   - paste **coordinates** (`12.9784, 77.6408` or `12°58'42"N 77°38'27"E`) or a **plus code** (`WJ8R+9C Bengaluru`);
@@ -163,6 +170,7 @@ js/houseshare.js      one-page house summary (image / PDF) for sharing
 js/inspectreport.js   move-in condition report (A4 pages → PDF / images)
 js/geo.js             map links & coordinates, place search, pick-on-map
 js/views/ask.js       'Plan something' (offline plans + optional AI with your saved context)
+js/views/buys.js      shopping list per house: items by room, budget/spent, linked receipts & warranties
 js/views/myhome.js    My home: rent, upkeep, repairs, contacts, calendar reminders
 js/views/notes.js     notes & meeting minutes: autosave, dictation, actions/decisions, follow-ups
 js/views/lists.js     quick lists: checklists and guest lists with RSVPs

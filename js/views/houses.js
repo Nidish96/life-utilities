@@ -7,6 +7,7 @@ import { loadLeaflet, pickLocation } from '../geo.js';
 import { shareHouse } from '../houseshare.js';
 import { inspectionCard } from './inspect.js';
 import { myHomeCard, makeMyHome, myHome, homeHouse } from './myhome.js';
+import { buyCard } from './buys.js';
 
 const STATUS = {
   to_visit: { l: 'To visit', e: '🗓️' },
@@ -166,6 +167,7 @@ export function houseDetail(view, id) {
     <div class="row"><h2 class="grow">${esc(h.title || 'Untitled')}</h2><button class="btn" id="h-share">📤 Share</button><a class="btn" href="#/h/${id}/edit">✏️ Edit</a></div>
     <div class="chips">${Object.entries(STATUS).map(([k, v]) => `<button class="chip ${h.status === k ? 'on' : ''}" data-s="${k}">${v.e} ${v.l}</button>`).join('')}</div>
     ${myHomeCard(h)}
+    ${buyCard(h)}
     ${inspectionCard(h)}
     <div class="grid2 card">
       ${kv('Price', fmtMoney(h.price) && fmtMoney(h.price) + (h.deal === 'rent' ? ' / month' : ''))}

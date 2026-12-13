@@ -1,5 +1,6 @@
 import { state, live, get, upsert, remove, cfg } from '../state.js';
 import { $, $$, esc, setTitle, confirmDlg, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, go, docSym, moreBtn } from '../ui.js';
+import { buyFor } from './buys.js';
 import { signDoc, shareSigned, signedCopies, signState, allSignedFiles } from '../sign.js';
 import { RSTATUS, isClaim, claims, statusBadge, claimActions, wireClaimActions, claimsSummaryCard, deadlineIn } from './reimb.js';
 import { compressImage, uploadRaw, deletePhotos } from '../media.js';
@@ -67,6 +68,7 @@ export function docDetail(view, id) {
     <div class="files">${(d.files || []).map((f, i) => f.mime === 'application/pdf'
       ? `<button class="card pdf" data-open="${esc(f.f)}">📄 ${esc(f.name || 'PDF ' + (i + 1))}<br><small>Tap to open</small></button>`
       : `<img class="docimg" data-fid="${esc(f.f)}" data-full="${esc(f.f)}" alt="">`).join('')}</div>
+    ${buyFor(d) ? `<a class="card row" href="#/h/${buyFor(d).houseId}/buy">🛒 <span class="grow">For <b>${esc(buyFor(d).name)}</b><br><small class="muted">${esc(get('houses', buyFor(d).houseId)?.title || 'house')} shopping list</small></span>›</a>` : ''}
     <div class="row"><h2 class="grow">${dt(d.type).e} ${esc(d.title || 'Untitled')}</h2><a class="btn" href="#/d/${id}/edit">✏️ Edit</a></div>
     <div class="grid2 card">
       ${kv('Type', dt(d.type).l)} ${kv('Date', fmtDate(d.date))} ${kv(d.type === 'prescription' || d.type === 'medical_report' ? 'Clinic / hospital' : 'Vendor', d.vendor)}
@@ -119,7 +121,7 @@ const kv = (k, v) => (v ? `<div><small class="muted">${k}</small><div>${esc(v)}<
 /* ---------------- add / edit ---------------- */
 export function docEdit(view, id, q = {}) {
   const existing = id && id !== 'new' ? get('documents', id) : null;
-  const d = existing ? structuredClone(existing) : { type: 'bill', date: today(), files: [], items: [], medicines: [], tags: [], reimbStatus: q.reimb ? 'pending' : null };
+  const d = existing ? structuredClone(existing) : { type: DTYPES[q.type] ? q.type : 'bill', date: q.date || today(), files: [], items: [], medicines: [], tags: [], reimbStatus: q.reimb ? 'pending' : null, ...(q.buy ? { buyId: q.buy, title: q.title || '', vendor: q.vendor || '', amount: q.amount ? +q.amount : null, tags: ['home'] } : {}) };
   const fresh = []; // files uploaded in this session, with blobs for AI reading
   let saved = false;
   d.tagsStr = (d.tags || []).join(', ');
@@ -234,7 +236,8 @@ export function docEdit(view, id, q = {}) {
     if (!d.title) d.title = [dt(d.type).l, d.vendor].filter(Boolean).join(' — ');
     saved = true;
     const r = upsert('documents', d);
-    toast('Saved'); go('#/d/' + r.id);
+    const bi = r.buyId && !existing ? get('buys', r.buyId) : null;
+    if (bi) { toast(`Saved with ${bi.name} 🧾`); go(`#/h/${bi.houseId}/buy?show=${bi.id}`); } else { toast('Saved'); go('#/d/' + r.id); }
   };
   const leave = () => { if (!saved) deletePhotos(fresh); window.removeEventListener('hashchange', leave); };
   window.addEventListener('hashchange', leave);

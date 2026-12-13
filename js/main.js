@@ -13,6 +13,7 @@ import { initLock } from './lock.js';
 import { quickAdd, initCardMenus } from './quick.js';
 import { watchPage } from './views/watch.js';
 import { inspectPage, roomPage } from './views/inspect.js';
+import { buyPage, buyHome } from './views/buys.js';
 import { askPage } from './views/ask.js';
 import { myHomePage } from './views/myhome.js';
 import { tripsList, tripPage } from './views/trips.js';
@@ -30,6 +31,8 @@ const routes = [
   [/^\/houses\/report$/, houseReportPage, 'houses'],
   [/^\/h\/new$/, v => houseEdit(v, 'new'), 'houses'],
   [/^\/h\/([^/]+)\/edit$/, houseEdit, 'houses'],
+  [/^\/h\/([^/]+)\/buy$/, buyPage, 'houses'],
+  [/^\/buy$/, buyHome, 'houses'],
   [/^\/h\/([^/]+)\/inspect$/, inspectPage, 'houses'],
   [/^\/h\/([^/]+)\/inspect\/([^/]+)$/, roomPage, 'houses'],
   [/^\/h\/([^/]+)$/, houseDetail, 'houses'],

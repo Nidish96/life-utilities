@@ -281,6 +281,29 @@ img.broken { opacity: .3; }
 .rtiles .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .pdfthumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
 
+/* ---------- shopping list ---------- */
+.buy-head h2 { margin: 0; }
+.house-switch { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .house-switch .chip { flex: none; text-decoration: none; }
+.buy-sum { display: grid; gap: 4px; } .buy-sum .row { margin: 0; }
+.quick-buy { display: grid; gap: 6px; padding: 10px 12px; } .quick-buy .row { margin: 0; } .quick-buy select { padding: 6px 10px; }
+.starter { border: 2px dashed var(--accent-soft); }
+.starter-room { margin: 8px 0; } .starter-room .chips { margin-top: 4px; } .starter-room .chip { font-size: 13px; padding: 5px 10px; }
+.chip.muted { opacity: .55; cursor: default; }
+.buy-room { padding: 2px 12px; }
+.buy-item { display: flex; align-items: center; gap: 10px; padding: 10px 34px 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.buy-item:last-child { border-bottom: 0; }
+.buy-item .grow { display: flex; flex-direction: column; min-width: 0; }
+.buy-item.bought b { color: var(--muted); }
+.buy-st { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); color: #fff; font-weight: 800; cursor: pointer; padding: 0; font-size: 14px; }
+.buy-item.bought .buy-st { background: #3aa17e; border-color: #3aa17e; }
+.buy-item.ordered .buy-st { border-color: #e3a21a; background: #fff1c7; }
+.buy-item.flash { animation: flash 1.6s ease-out; } @keyframes flash { 0%, 40% { background: var(--accent-soft); } }
+.buy-amt { white-space: nowrap; font-size: 14px; }
+.buy-item .card-more { top: 50%; transform: translateY(-50%); right: -6px; }
+.buy-docs { background: var(--bg); border-radius: 12px; padding: 10px; margin: 8px 0; }
+.doc-link { text-decoration: none; color: inherit; padding: 6px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.doc-pick { justify-content: space-between; text-align: left; }
+
 /* ---------- signing ---------- */
 .sigpad-wrap { position: relative; height: min(46vh, 300px); border: 2px dashed var(--line); border-radius: 14px; background: #fff; margin: 6px 0; touch-action: none; }
 .sigpad-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }

@@ -24,6 +24,7 @@ export function quickAdd() {
     bill: { e: '🧾', l: 'Bill or document', s: 'snap it', go: () => go('#/d/new') },
     claim: { e: '💸', l: 'Purchase to claim back', go: () => go('#/d/new?reimb=1') },
     house: { e: '🏠', l: 'House viewing', go: () => go('#/h/new') },
+    buy: { e: '🛒', l: 'Something to buy', s: 'for the house', go: () => go('#/buy') },
     watch: { e: '🍿', l: 'Movie or show', go: () => addTitle({}, () => go('#/watch')) },
     trip: { e: '✈️', l: 'New trip', go: () => { go('#/trips'); setTimeout(() => editTrip(null, t => go('#/t/' + t.id)), 150); } },
   };
@@ -35,7 +36,7 @@ export function quickAdd() {
   // what to show first, depending on where you are
   const orderBy = [
     [/^#\/t\/|^#\/trips/, ['tupdate', 'there', 'tplace', 'trip']],
-    [/^#\/(houses|h\/|myhome)/, ['house']],
+    [/^#\/(houses|h\/|myhome|buy)/, ['buy', 'house']],
     [/^#\/(docs|d\/|reimb)/, ['bill', 'claim']],
     [/^#\/(people|p\/)/, ['person', 'list']],
     [/^#\/(notes|n\/)/, ['meeting', 'note']],
@@ -43,7 +44,7 @@ export function quickAdd() {
     [/^#\/watch/, ['watch']],
   ];
   const first = (orderBy.find(([re]) => re.test(hash)) || [null, []])[1];
-  const base = [...(trip && !atTrip ? ['tupdate', 'there'] : []), 'meeting', 'note', 'list', 'person', 'plan', 'bill', 'claim', 'house', 'watch', 'trip'];
+  const base = [...(trip && !atTrip ? ['tupdate', 'there'] : []), 'meeting', 'note', 'list', 'person', 'plan', 'bill', 'claim', 'buy', 'house', 'watch', 'trip'];
   const keys = [...new Set([...first, ...base])].filter(k => opts[k] || tripOpts[k]);
   const all = { ...opts, ...tripOpts };
   const pinned = live('lists').filter(l => l.pinned && !l.archived).slice(0, 6);
@@ -61,8 +62,8 @@ const filesOf = {
   houses: h => [...(h.photos || []), ...live('inspections').filter(i => i.houseId === h.id).flatMap(i => i.rooms.flatMap(r => r.items.flatMap(it => it.photos || [])))],
   documents: d => [...(d.files || []), ...(Array.isArray(d.signedFiles) ? d.signedFiles : []), ...(d.signedFile ? [d.signedFile] : [])],
 };
-const cascade = { houses: h => [...live('inspections').filter(i => i.houseId === h.id).map(i => ['inspections', i.id]), ...live('homes').filter(x => x.houseId === h.id).map(x => ['homes', x.id])] };
-const label = (c, r) => r.title || r.name || ({ documents: 'Document', houses: 'House', trips: 'Trip', lists: 'List', notes: 'Note', watch: 'Title' }[c] || 'Item');
+const cascade = { houses: h => [...live('inspections').filter(i => i.houseId === h.id).map(i => ['inspections', i.id]), ...live('homes').filter(x => x.houseId === h.id).map(x => ['homes', x.id]), ...live('buys').filter(x => x.houseId === h.id).map(x => ['buys', x.id])] };
+const label = (c, r) => r.title || r.name || ({ documents: 'Document', buys: 'Item', houses: 'House', trips: 'Trip', lists: 'List', notes: 'Note', watch: 'Title' }[c] || 'Item');
 
 export function deleteWithUndo(coll, id, { after } = {}) {
   const r = get(coll, id); if (!r) return;
