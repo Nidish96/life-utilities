@@ -4,6 +4,7 @@ import { live, get, upsert, remove } from '../state.js';
 import { $, $$, esc, setTitle, openSheet, confirmDlg, toast, today, addDays, fmtDate, fmtMoney, daysFromToday, photoImg, hydrate, download, go } from '../ui.js';
 import { uid } from '../storage.js';
 import { inspectionFor } from './inspect.js';
+import { buyCard } from './buys.js';
 
 export const myHome = () => live('homes').find(h => h.active);
 export const homeHouse = () => { const m = myHome(); return m && get('houses', m.houseId); };
@@ -101,6 +102,7 @@ export function myHomePage(view) {
       <div class="small">${days > 0 ? `Moving in ${fmtDate(m.movedIn)} (in ${days} days)` : days === 0 ? 'Moving in today 🎉' : `Home since ${fmtDate(m.movedIn)}`}</div>
       <div class="row wrap"><a class="btn small" href="#/h/${h.id}">House details</a>${inspectionFor(h.id) ? `<a class="btn small" href="#/h/${h.id}/inspect">📋 Inspection</a>` : ''}<button class="btn small" id="mh-ics">📅 Add reminders to calendar</button></div></div></div>
 
+    ${buyCard(h)}
     ${m.rent?.amount ? `<h3 class="section">💸 Rent</h3>
     <div class="card"><div class="row"><span class="grow"><b>${fmtMoney(m.rent.amount)}</b> / month · due on the ${m.rent.dueDay}${['th', 'st', 'nd', 'rd'][(m.rent.dueDay % 10 > 3 || [11, 12, 13].includes(m.rent.dueDay)) ? 0 : m.rent.dueDay % 10]}</span><button class="btn small ghost" id="mh-rentedit">Edit</button></div>
       ${r ? (r.paid ? `<p class="small ok-text">✅ ${new Date(r.due + 'T00:00').toLocaleDateString(undefined, { month: 'long' })} paid on ${fmtDate(r.paid.paidOn)}</p>`
