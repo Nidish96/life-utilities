@@ -96,7 +96,7 @@ Open the URL on your phone. On iPhone, tap Safari's **Share** button and choose 
   - numbers from your other houses are suggested as you type, and choosing one fills in the name and role;
   - on Android Chrome, **📇 Contacts** opens your contact picker.
 - **🛒 Shopping list for a house** (on the house page, on My home, or ＋ → *Something to buy*): what you need to buy to furnish it, room by room.
-  - **Start from the starter list** (tick what you need; things your move-in inspection found already in the house are marked "already there"), or type or paste items for a room.
+  - **Start from the starter list** (tick what you need; items your move-in inspection recorded as present show a small "in inspection" tag, but you can tick anything), or type or paste items for a room.
   - **Each item:** quantity, budget, must have or nice to have, a product link, notes, and **To buy → Ordered → Bought**. Tap the circle to mark it ordered or bought, with the price, store and date.
   - **Receipts and warranties:** when you buy something, **📷 Add receipt** or **🛡️ Add warranty slip** opens Docs pre-filled with the item, store, price and date. The document stays linked, so the item shows "🧾 2 · 🛡️ till Dec 2029" and Docs reminds you before the warranty ends. You can also link a bill that's already in Docs.
   - **Totals:** budget, spent and still to buy, with filters by room and status.
