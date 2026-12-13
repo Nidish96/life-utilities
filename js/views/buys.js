@@ -51,7 +51,7 @@ export function buyPage(view, houseId, q = {}) {
       <div class="row small"><span class="grow">💸 Spent <b>${fmtMoney(spent) || fmtMoney(0)}</b></span>${left ? `<span>still to buy ≈ <b>${fmtMoney(left)}</b></span>` : ''}</div></div>` : ''}
     <form class="card quick-buy" id="b-add"><div class="row"><input id="b-x" class="grow" placeholder="Add things to buy — commas or one per line" autocomplete="off"><button class="btn primary" type="submit">Add</button></div>
       <div class="row"><small class="muted">Room</small><select id="b-room" class="grow">${[...new Set([...ROOMS, ...rooms])].map(r => `<option ${r === (roomFilter || 'Whole home') ? 'selected' : ''}>${esc(r)}</option>`).join('')}<option value="__new">＋ Another room…</option></select></div></form>
-    ${!all.length ? `<div class="card starter"><b>Starting from scratch?</b><p class="small muted">Pick from a list of the usual things for an unfurnished home, organised by room${inspectionFor(houseId) ? ' — leaving out what your move-in inspection found already there' : ''}.</p>
+    ${!all.length ? `<div class="card starter"><b>Starting from scratch?</b><p class="small muted">Pick from a list of the usual things for an unfurnished home, organised by room — tick what you need.</p>
       <div class="row wrap"><button class="btn primary" id="b-starter">📋 Pick from the starter list</button>${others.some(x => forHouse(x.id).length) ? '<button class="btn" id="b-copy">⧉ Copy from another house</button>' : ''}</div></div>` : ''}
     ${all.length ? `<div class="chips">${[['open', 'To buy'], ['ordered', '📦 Ordered'], ['bought', '✅ Bought'], ['all', 'All']].map(([k, l]) => `<button class="chip ${statusFilter === k ? 'on' : ''}" data-sf="${k}">${l}</button>`).join('')}</div>
       ${rooms.length > 1 ? `<div class="chips day-chips"><button class="chip ${!roomFilter ? 'on' : ''}" data-rf="">All rooms</button>${rooms.map(r => { const ri = all.filter(i => (i.room || 'Whole home') === r); return `<button class="chip ${roomFilter === r ? 'on' : ''}" data-rf="${esc(r)}">${roomIcon(r)} ${esc(r)} <small>${ri.filter(i => i.status === 'bought').length}/${ri.length}</small></button>`; }).join('')}</div>` : ''}` : ''}
@@ -188,17 +188,30 @@ function moveSheet(id, done) {
 }
 
 /* ---------- starting a list ---------- */
+// Starter items that are fixtures the move-in inspection checks, and the inspection item names that mean "it's there".
+// Exact names only — e.g. a "TV point" is a socket, not a TV, so the TV is never assumed.
+const IN_HOUSE = {
+  'Water purifier': ['water purifier'], Geyser: ['geyser'], Chimney: ['chimney / exhaust'], 'Gas stove / hob': ['hob / stove'],
+  AC: ['ac'], Wardrobe: ['wardrobe doors'], Fans: ['fan', 'fans'], 'Inverter & battery': ['inverter / power backup'],
+};
 function starterSheet(houseId, done) {
   const insp = inspectionFor(houseId);
-  const present = new Set(insp ? insp.rooms.flatMap(r => r.items.filter(x => ['good', 'fair', 'damaged'].includes(x.cond)).map(x => x.name.toLowerCase())) : []);
-  const found = name => [...present].some(p => p.includes(name.toLowerCase().split(' ')[0]) || name.toLowerCase().includes(p));
+  // where the inspection says each fixture is present (checked good / fair / damaged)
+  const seen = {};
+  for (const r of insp?.rooms || []) for (const x of r.items) if (['good', 'fair', 'damaged'].includes(x.cond)) (seen[x.name.toLowerCase()] ??= []).push(r.name);
+  const inInspection = name => (IN_HOUSE[name] || []).flatMap(k => seen[k] || []);
   const have = new Set(forHouse(houseId).map(i => i.name.toLowerCase()));
-  const s = openSheet(`<h3>📋 Starter list</h3><p class="small muted">Tick what you need — you can change rooms, add budgets and more later.</p>
-    ${Object.entries(STARTER).map(([room, names]) => `<div class="starter-room"><b class="small">${roomIcon(room)} ${esc(room)}</b><div class="chips">${names.filter(n => !have.has(n.toLowerCase())).map(n => found(n) ? `<span class="chip muted" title="Your inspection found this in the house">✓ ${esc(n)} — already there</span>` : `<button class="chip" data-pick="${esc(room)}|${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`).join('')}
-    <button class="btn primary block" id="st-ok">Add 0 items</button>`, { wide: false });
+  const s = openSheet(`<h3>📋 Starter list</h3><p class="small muted">Tick everything you need to buy. You can change rooms, add budgets and more later.</p>
+    ${Object.values(STARTER).flat().some(n => inInspection(n).length) ? '<p class="small hint-box">Items marked <span class="in-insp">in inspection</span> were recorded as present in your move-in inspection. If that\'s wrong, just tick them too.</p>' : ''}
+    ${Object.entries(STARTER).map(([room, names]) => `<div class="starter-room"><b class="small">${roomIcon(room)} ${esc(room)}</b><div class="chips">${names.filter(n => !have.has(n.toLowerCase())).map(n => {
+      const where = inInspection(n);
+      return `<button class="chip" data-pick="${esc(room)}|${esc(n)}"${where.length ? ` title="Inspection: ${esc([...new Set(where)].join(', '))}"` : ''}>${esc(n)}${where.length ? ' <span class="in-insp">in inspection</span>' : ''}</button>`;
+    }).join('')}</div></div>`).join('')}
+    <div class="row"><button class="btn ghost" id="st-none">Clear</button><span class="grow"></span><button class="btn primary" id="st-ok">Add 0 items</button></div>`, { wide: false });
   const sel = new Set();
   const upd = () => { $('#st-ok', s.el).textContent = `Add ${sel.size} item${sel.size === 1 ? '' : 's'}`; };
-  $$('[data-pick]', s.el).forEach(b => b.onclick = () => { const k = b.dataset.pick; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle('on'); upd(); });
+  $$('[data-pick]', s.el).forEach(b => b.onclick = () => { const k = b.dataset.pick; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle('on', sel.has(k)); upd(); });
+  $('#st-none', s.el).onclick = () => { sel.clear(); $$('[data-pick]', s.el).forEach(b => b.classList.remove('on')); upd(); };
   $('#st-ok', s.el).onclick = () => { if (!sel.size) return toast('Tick what you need'); for (const k of sel) { const [room, name] = k.split('|'); upsert('buys', { houseId, name, room, status: 'todo', qty: 1 }); } s.close(); toast(`Added ${sel.size}`); done(); };
 }
 function copySheet(houseId, done) {
