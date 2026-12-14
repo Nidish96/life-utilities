@@ -1,6 +1,7 @@
 import { state, live, get, upsert, remove, cfg } from '../state.js';
 import { $, $$, esc, setTitle, confirmDlg, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, go, docSym, moreBtn } from '../ui.js';
 import { buyFor } from './buys.js';
+import { linkHomeDoc } from './tenancy.js';
 import { signDoc, shareSigned, signedCopies, signState, allSignedFiles } from '../sign.js';
 import { RSTATUS, isClaim, claims, statusBadge, claimActions, wireClaimActions, claimsSummaryCard, deadlineIn } from './reimb.js';
 import { compressImage, uploadRaw, deletePhotos } from '../media.js';
@@ -13,6 +14,7 @@ export const DTYPES = {
   prescription: { e: '💊', l: 'Prescription' },
   medical_report: { e: '🩺', l: 'Medical report' },
   insurance: { e: '☂️', l: 'Insurance' },
+  agreement: { e: '📜', l: 'Agreement / contract' },
   other: { e: '📁', l: 'Other' },
 };
 const dt = k => DTYPES[k] || DTYPES.other;
@@ -68,6 +70,7 @@ export function docDetail(view, id) {
     <div class="files">${(d.files || []).map((f, i) => f.mime === 'application/pdf'
       ? `<button class="card pdf" data-open="${esc(f.f)}">📄 ${esc(f.name || 'PDF ' + (i + 1))}<br><small>Tap to open</small></button>`
       : `<img class="docimg" data-fid="${esc(f.f)}" data-full="${esc(f.f)}" alt="">`).join('')}</div>
+    ${d.homeLink ? `<a class="card row" href="#/myhome">🏡 <span class="grow">${d.homeLink === 'agreement' ? 'Rental agreement' : 'Payment to the owner'}<br><small class="muted">My home</small></span>›</a>` : ''}
     ${buyFor(d) ? `<a class="card row" href="#/h/${buyFor(d).houseId}/buy">🛒 <span class="grow">For <b>${esc(buyFor(d).name)}</b><br><small class="muted">${esc(get('houses', buyFor(d).houseId)?.title || 'house')} shopping list</small></span>›</a>` : ''}
     <div class="row"><h2 class="grow">${dt(d.type).e} ${esc(d.title || 'Untitled')}</h2><a class="btn" href="#/d/${id}/edit">✏️ Edit</a></div>
     <div class="grid2 card">
@@ -121,7 +124,7 @@ const kv = (k, v) => (v ? `<div><small class="muted">${k}</small><div>${esc(v)}<
 /* ---------------- add / edit ---------------- */
 export function docEdit(view, id, q = {}) {
   const existing = id && id !== 'new' ? get('documents', id) : null;
-  const d = existing ? structuredClone(existing) : { type: DTYPES[q.type] ? q.type : 'bill', date: q.date || today(), files: [], items: [], medicines: [], tags: [], reimbStatus: q.reimb ? 'pending' : null, ...(q.buy ? { buyId: q.buy, title: q.title || '', vendor: q.vendor || '', amount: q.amount ? +q.amount : null, tags: ['home'] } : {}) };
+  const d = existing ? structuredClone(existing) : { type: DTYPES[q.type] ? q.type : 'bill', date: q.date || today(), files: [], items: [], medicines: [], tags: [], reimbStatus: q.reimb ? 'pending' : null, ...(q.buy ? { buyId: q.buy, title: q.title || '', vendor: q.vendor || '', amount: q.amount ? +q.amount : null, tags: ['home'] } : {}), ...(q.home ? { homeLink: q.home, title: q.title || '', vendor: q.vendor || '', amount: q.amount ? +q.amount : null, tags: ['home'] } : {}) };
   const fresh = []; // files uploaded in this session, with blobs for AI reading
   let saved = false;
   d.tagsStr = (d.tags || []).join(', ');
@@ -175,7 +178,7 @@ export function docEdit(view, id, q = {}) {
     const map = { type: x.type, title: x.title, vendor: x.vendor, date: x.date, amount: x.amount, currency: x.currency, warrantyUntil: x.warranty_until, doctor: x.doctor, patient: x.patient, followUp: x.follow_up, serialNumber: x.serial_number, policyNumber: x.policy_number, notes: x.notes };
     for (const [k, v] of Object.entries(map)) {
       const el = $(`[data-k="${k}"]`, view);
-      if (el && v !== null && v !== undefined && v !== '' && (!el.value || k === 'type' || el.value === today())) el.value = v;
+      if (el && v !== null && v !== undefined && v !== '' && (!el.value || (k === 'type' && !d.homeLink && DTYPES[v]) || el.value === today())) el.value = v;
     }
     if (x.medicines?.length) $('[data-list="medicines"]').value = x.medicines.map(m => [m.name, m.dosage, m.frequency, m.duration].map(v => v || '').join(' | ')).join('\n');
     if (x.items?.length) $('[data-list="items"]').value = x.items.map(m => [m.name, m.qty, m.price].map(v => v ?? '').join(' | ')).join('\n');
@@ -237,7 +240,8 @@ export function docEdit(view, id, q = {}) {
     saved = true;
     const r = upsert('documents', d);
     const bi = r.buyId && !existing ? get('buys', r.buyId) : null;
-    if (bi) { toast(`Saved with ${bi.name} 🧾`); go(`#/h/${bi.houseId}/buy?show=${bi.id}`); } else { toast('Saved'); go('#/d/' + r.id); }
+    const hl = r.homeLink && !existing ? linkHomeDoc(r.homeLink, r.id) : null;
+    if (bi) { toast(`Saved with ${bi.name} 🧾`); go(`#/h/${bi.houseId}/buy?show=${bi.id}`); } else if (hl) { toast(hl.msg); go(hl.back); } else { toast('Saved'); go('#/d/' + r.id); }
   };
   const leave = () => { if (!saved) deletePhotos(fresh); window.removeEventListener('hashchange', leave); };
   window.addEventListener('hashchange', leave);

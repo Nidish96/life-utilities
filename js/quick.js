@@ -28,6 +28,8 @@ export function quickAdd() {
     watch: { e: '🍿', l: 'Movie or show', go: () => addTitle({}, () => go('#/watch')) },
     trip: { e: '✈️', l: 'New trip', go: () => { go('#/trips'); setTimeout(() => editTrip(null, t => go('#/t/' + t.id)), 150); } },
   };
+  const home = live('homes').find(h => h.active);
+  if (home) opts.pay = { e: '💰', l: 'Payment to the owner', s: 'advance, deposit, rent', go: () => { go('#/myhome'); setTimeout(() => $('#pay-add')?.click(), 200); } };
   const tripOpts = tripFor ? {
     tupdate: { e: '📝', l: 'Trip update', s: tripFor.title, go: () => { go('#/t/' + tripFor.id); setTimeout(() => addJournal(tripFor.id), 200); } },
     there: { e: '📍', l: "I'm here", s: 'mark a place visited', go: () => { go('#/t/' + tripFor.id); setTimeout(() => imHere(tripFor.id), 200); } },
@@ -36,7 +38,8 @@ export function quickAdd() {
   // what to show first, depending on where you are
   const orderBy = [
     [/^#\/t\/|^#\/trips/, ['tupdate', 'there', 'tplace', 'trip']],
-    [/^#\/(houses|h\/|myhome|buy)/, ['buy', 'house']],
+    [/^#\/myhome/, ['pay', 'buy']],
+    [/^#\/(houses|h\/|buy)/, ['buy', 'house']],
     [/^#\/(docs|d\/|reimb)/, ['bill', 'claim']],
     [/^#\/(people|p\/)/, ['person', 'list']],
     [/^#\/(notes|n\/)/, ['meeting', 'note']],
@@ -44,7 +47,7 @@ export function quickAdd() {
     [/^#\/watch/, ['watch']],
   ];
   const first = (orderBy.find(([re]) => re.test(hash)) || [null, []])[1];
-  const base = [...(trip && !atTrip ? ['tupdate', 'there'] : []), 'meeting', 'note', 'list', 'person', 'plan', 'bill', 'claim', 'buy', 'house', 'watch', 'trip'];
+  const base = [...(trip && !atTrip ? ['tupdate', 'there'] : []), 'meeting', 'note', 'list', 'person', 'plan', 'bill', 'claim', 'pay', 'buy', 'house', 'watch', 'trip'];
   const keys = [...new Set([...first, ...base])].filter(k => opts[k] || tripOpts[k]);
   const all = { ...opts, ...tripOpts };
   const pinned = live('lists').filter(l => l.pinned && !l.archived).slice(0, 6);

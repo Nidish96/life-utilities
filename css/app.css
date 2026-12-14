@@ -582,3 +582,16 @@ html.locked body > :not(#lock) { visibility: hidden !important; }
   .card { box-shadow: none; break-inside: avoid; }
   body { background: #fff; color: #000; }
 }
+
+/* Rental agreement & payments to the owner (My home) */
+.agr .grid2 { margin: 8px 0; }
+.agr .grid2 > div > div { font-weight: 600; }
+.agr .doc-link, .pays .doc-link { margin: 8px 0 0; }
+.agr-empty p { margin-top: 0; }
+.pays .dep { background: var(--bg); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+.pays .bar { height: 8px; border-radius: 4px; background: var(--line, #ddd); overflow: hidden; margin: 6px 0 4px; }
+.pays .bar span { display: block; height: 100%; background: #2f8f5b; }
+.pay { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line, #eee); cursor: pointer; }
+.pay:last-of-type { border-bottom: 0; }
+.pay .pay-e { font-size: 22px; }
+.pay-kinds .chip { font-size: 13px; }

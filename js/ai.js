@@ -389,8 +389,8 @@ Weigh the user's priorities heavily. Use the currency symbol ${cfg('currency')}.
 }
 
 /* ---------- 5. Read a bill / prescription ---------- */
-const DOC_SYSTEM = `Read this document (bill, invoice, receipt, warranty card, insurance policy, prescription or medical report) and extract the key fields. Return ONLY JSON:
-{"type":"bill|invoice|prescription|warranty|insurance|medical_report|other","title":"short human title, e.g. 'Samsung 55\\" TV — Croma' or 'Dr Rao — fever prescription'","vendor":"store / company / hospital or clinic","date":"YYYY-MM-DD","amount":number or null,"currency":"INR|USD|…","items":[{"name":"","qty":1,"price":0}],"warranty_until":"YYYY-MM-DD or null (work it out from purchase date + warranty period if stated)","serial_number":null,"policy_number":null,"doctor":null,"patient":null,"medicines":[{"name":"","dosage":"","frequency":"","duration":""}],"follow_up":"YYYY-MM-DD or null","notes":"anything important: return window, claim steps, diagnosis, instructions","tags":[]}
+const DOC_SYSTEM = `Read this document (bill, invoice, receipt, warranty card, insurance policy, rental agreement / contract, prescription or medical report) and extract the key fields. Return ONLY JSON:
+{"type":"bill|invoice|prescription|warranty|insurance|medical_report|agreement|other","title":"short human title, e.g. 'Samsung 55\\" TV — Croma' or 'Dr Rao — fever prescription'","vendor":"store / company / hospital or clinic","date":"YYYY-MM-DD","amount":number or null,"currency":"INR|USD|…","items":[{"name":"","qty":1,"price":0}],"warranty_until":"YYYY-MM-DD or null (work it out from purchase date + warranty period if stated)","serial_number":null,"policy_number":null,"doctor":null,"patient":null,"medicines":[{"name":"","dosage":"","frequency":"","duration":""}],"follow_up":"YYYY-MM-DD or null","notes":"anything important: return window, claim steps, diagnosis, instructions","tags":[]}
 Use null for anything not present. Dates must be YYYY-MM-DD.`;
 
 export async function extractDocument(files) {
