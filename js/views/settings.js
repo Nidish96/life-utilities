@@ -5,6 +5,7 @@ import { connectDrive, startLocal } from '../connect.js';
 import { testKey, provider } from '../ai.js';
 import { lockSettingsHtml, wireLockSettings } from '../lock.js';
 import { signatureSettingsHtml, drawSignature } from '../sign.js';
+import { clearCacheAndReload } from '../refresh.js';
 
 export function welcome(view) {
   setTitle('Life Utilities');
@@ -43,6 +44,8 @@ export async function settingsPage(view) {
       <p>${mode === 'drive' ? `Google Drive, folder <b>${esc(cfg('folderName'))}</b> — ${b?.hasToken() ? '✅ connected' : '⚠️ needs reconnecting'}` : mode === 'local' ? '📱 This device only' : 'Not set up'}</p>
       ${b?.folderUrl?.() ? `<a class="btn ghost" target="_blank" rel="noopener" href="${b.folderUrl()}">Open folder in Drive</a>` : ''}
       ${mode === 'drive' ? `<button class="btn" id="s-reconnect">🔄 Reconnect Drive</button>` : ''}
+      <button class="btn" id="s-hard">♻️ Clear cache & reload</button>
+      <p class="hint" id="s-hard-st">Gets the newest version of the app and a fresh copy of your data${mode === 'drive' ? ' from Drive' : ''}. Your data, settings and sign-in are kept.</p>
       ${mode === 'local' ? `<label>Google OAuth Client ID<input id="s-cid" value="${esc(cfg('clientId'))}"></label>
         <button class="btn primary" id="s-todrive">Move my data to Google Drive</button>` : ''}
       <details><summary class="small muted">Advanced</summary>
@@ -95,6 +98,10 @@ export async function settingsPage(view) {
 
   wireLockSettings($('#s-lock'), () => settingsPage(view));
   $('#sig-draw')?.addEventListener('click', () => drawSignature(() => settingsPage(view)));
+  $('#s-hard').onclick = async e => {
+    e.target.disabled = true;
+    await clearCacheAndReload(t => { $('#s-hard-st').textContent = t; });
+  };
   $('#s-reconnect')?.addEventListener('click', async () => { try { await connectDrive(); toast('Connected'); settingsPage(view); } catch (e) { toast(e.message, 5000); } });
   $('#s-todrive')?.addEventListener('click', async () => {
     const cid = $('#s-cid').value.trim(); if (cid) setLocal('clientId', cid);
