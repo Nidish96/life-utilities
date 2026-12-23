@@ -10,6 +10,8 @@ import { housesList, houseDetail, houseEdit, houseReportPage } from './views/hou
 import { docsList, docDetail, docEdit } from './views/docs.js';
 import { reimbList } from './views/reimb.js';
 import { initLock } from './lock.js';
+import { clearCacheAndReload } from './refresh.js';
+if (/[?&]r=\d+/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); // tidy up after Clear cache & reload
 import { quickAdd, initCardMenus } from './quick.js';
 import { watchPage } from './views/watch.js';
 import { inspectPage, roomPage } from './views/inspect.js';
@@ -76,7 +78,7 @@ async function route() {
     view.innerHTML = '';
     window.scrollTo(0, 0);
     try { await fn(view, ...m.slice(1).map(x => x && decodeURIComponent(x)), q); }
-    catch (e) { console.error(e); view.innerHTML = `<div class="empty">Something went wrong: ${esc(e.message)}</div>`; }
+    catch (e) { console.error(e); view.innerHTML = `<div class="empty">Something went wrong: ${esc(e.message)}<br><br><button class="btn" id="err-hard">♻️ Clear cache & reload</button></div>`; $('#err-hard').onclick = () => clearCacheAndReload(); }
     return;
   }
   go('#/');

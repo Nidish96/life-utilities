@@ -27,6 +27,8 @@ A personal web app built for your phone. The main parts:
 3. Go to **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 4. After a minute your app is at `https://<your-username>.github.io/life-utilities/`.
 
+**Not seeing an update?** Open **⚙️ Settings → ♻️ Clear cache & reload**. It saves any pending changes, re-downloads the app past the browser cache, reloads your data fresh from Drive (or the device), and keeps your settings, sign-in and keys. The button also appears on the "Something went wrong" screen.
+
 ### 2. Let it use Google Drive (OAuth client ID)
 1. Go to https://console.cloud.google.com/ and create a project (for example "Life Utilities").
 2. Open **APIs & Services → Library**, search for **Google Drive API** and click **Enable**.
