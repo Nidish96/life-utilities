@@ -2,7 +2,7 @@ import { state, live, get, upsert, remove, cfg } from '../state.js';
 import { $, $$, esc, setTitle, confirmDlg, toast, hydrate, fmtDate, fmtMoney, daysFromToday, today, go, docSym, moreBtn } from '../ui.js';
 import { buyFor } from './buys.js';
 import { linkHomeDoc } from './tenancy.js';
-import { signDoc, shareSigned, signedCopies, signState, allSignedFiles } from '../sign.js';
+import { signDoc, quickSign, shareSigned, signedCopies, signState, allSignedFiles } from '../sign.js';
 import { RSTATUS, isClaim, claims, statusBadge, claimActions, wireClaimActions, claimsSummaryCard, deadlineIn } from './reimb.js';
 import { compressImage, uploadRaw, deletePhotos } from '../media.js';
 import { aiReady, extractDocument } from '../ai.js';
@@ -15,6 +15,7 @@ export const DTYPES = {
   medical_report: { e: '🩺', l: 'Medical report' },
   insurance: { e: '☂️', l: 'Insurance' },
   agreement: { e: '📜', l: 'Agreement / contract' },
+  letter: { e: '✉️', l: 'Letter / form' },
   other: { e: '📁', l: 'Other' },
 };
 const dt = k => DTYPES[k] || DTYPES.other;
@@ -34,6 +35,7 @@ export function docsList(view) {
       const n = k === 'all' ? all.length : all.filter(d => d.type === k).length;
       return n || k === 'all' ? `<button class="chip ${tfilter === k ? 'on' : ''}" data-t="${k}">${l} <small>${n}</small></button>` : '';
     }).join('')}</div>
+    <button class="card row block-btn sign-cta" id="d-qsign">✍️ <span class="grow"><b>Sign a PDF</b><br><small class="muted">A letter or form: pick it, put your signature on, share it back.</small></span><span class="muted">›</span></button>
     ${claimsSummaryCard(true)}
     ${spent ? `<p class="muted small">Bills & invoices in ${year}: <b>${fmtMoney(spent)}</b></p>` : ''}
     ${expiring.length ? `<div class="card warnbox">🛡️ Warranty ending soon: ${expiring.map(d => `<a href="#/d/${d.id}">${esc(d.title)} (${fmtDate(d.warrantyUntil)})</a>`).join(', ')}</div>` : ''}
@@ -57,6 +59,7 @@ export function docsList(view) {
   };
   draw();
   $('#ds').oninput = draw;
+  $('#d-qsign').onclick = () => quickSign();
   $$('[data-t]', view).forEach(b => b.onclick = () => { tfilter = b.dataset.t; docsList(view); });
 }
 
