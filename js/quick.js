@@ -7,6 +7,7 @@ import { deletePhotos } from './media.js';
 import { newNote } from './views/notes.js';
 import { newList } from './views/lists.js';
 import { addTitle } from './views/watch.js';
+import { quickSign } from './sign.js';
 import { tripState, editTrip, addJournal, imHere, editStop } from './views/trips.js';
 
 /* ---------- ＋ add anything ---------- */
@@ -22,6 +23,7 @@ export function quickAdd() {
     list: { e: '📋', l: 'New list', s: 'guests, shopping…', go: () => newList() },
     plan: { e: '✨', l: 'Plan something', s: 'ideas from your notes', go: () => go('#/ask') },
     bill: { e: '🧾', l: 'Bill or document', s: 'snap it', go: () => go('#/d/new') },
+    sign: { e: '✍️', l: 'Sign a PDF', s: 'letter or form', go: () => quickSign() },
     claim: { e: '💸', l: 'Purchase to claim back', go: () => go('#/d/new?reimb=1') },
     house: { e: '🏠', l: 'House viewing', go: () => go('#/h/new') },
     buy: { e: '🛒', l: 'Something to buy', s: 'for the house', go: () => go('#/buy') },
@@ -40,14 +42,14 @@ export function quickAdd() {
     [/^#\/t\/|^#\/trips/, ['tupdate', 'there', 'tplace', 'trip']],
     [/^#\/myhome/, ['pay', 'buy']],
     [/^#\/(houses|h\/|buy)/, ['buy', 'house']],
-    [/^#\/(docs|d\/|reimb)/, ['bill', 'claim']],
+    [/^#\/(docs|d\/|reimb)/, ['bill', 'sign', 'claim']],
     [/^#\/(people|p\/)/, ['person', 'list']],
     [/^#\/(notes|n\/)/, ['meeting', 'note']],
     [/^#\/(lists|l\/)/, ['list']],
     [/^#\/watch/, ['watch']],
   ];
   const first = (orderBy.find(([re]) => re.test(hash)) || [null, []])[1];
-  const base = [...(trip && !atTrip ? ['tupdate', 'there'] : []), 'meeting', 'note', 'list', 'person', 'plan', 'bill', 'claim', 'pay', 'buy', 'house', 'watch', 'trip'];
+  const base = [...(trip && !atTrip ? ['tupdate', 'there'] : []), 'meeting', 'note', 'list', 'person', 'plan', 'bill', 'sign', 'claim', 'pay', 'buy', 'house', 'watch', 'trip'];
   const keys = [...new Set([...first, ...base])].filter(k => opts[k] || tripOpts[k]);
   const all = { ...opts, ...tripOpts };
   const pinned = live('lists').filter(l => l.pinned && !l.archived).slice(0, 6);

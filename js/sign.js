@@ -1,9 +1,9 @@
 // Signing documents (for reimbursement claims): draw your signature once, then place it on any uploaded
 // photo or PDF. It lands where you put it last time, so most of the time you just tap Save.
 // Photos get a signed JPEG; PDFs get the signature embedded with pdf-lib (text stays sharp).
-import { state, cfg, setShared, get, upsert, live } from './state.js';
-import { $, $$, esc, openSheet, toast, today, fmtDate, fmtMoney, docSym } from './ui.js';
-import { compressImage, uploadRaw } from './media.js';
+import { state, cfg, setShared, get, upsert, live, remove, emit } from './state.js';
+import { $, $$, esc, openSheet, toast, today, fmtDate, fmtMoney, docSym, go } from './ui.js';
+import { compressImage, uploadRaw, deletePhotos } from './media.js';
 
 /* ---------- libraries (loaded only when needed) ---------- */
 const scripts = {};
@@ -483,3 +483,47 @@ export function claimPackSheet(candidates, after) {
   };
 }
 export const needsSignature = () => live('documents').filter(d => ['pending', 'submitted'].includes(d.reimbStatus) && (() => { const s = signState(d); return s.total && s.signed < s.total; })());
+
+/* ---------- "Sign a PDF": a letter or form you just want to sign and send back ---------- */
+// Pick the PDF (or photos of the pages) → it's saved in Docs as a Letter → the signer opens straight away →
+// share the signed PDF. Keep it in Docs for later, or remove it from the app once it's sent.
+export function quickSign() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/pdf,image/*'; inp.multiple = true; inp.hidden = true;
+  document.body.appendChild(inp);
+  inp.onchange = async () => {
+    const files = [...inp.files]; inp.remove();
+    if (!files.length) return;
+    toast(files.length > 1 ? `Opening ${files.length} files…` : 'Opening…', 6000);
+    try {
+      const recs = [];
+      for (const [i, file] of files.entries()) {
+        if (file.type === 'application/pdf') recs.push({ f: await uploadRaw(file, file.name), mime: 'application/pdf', name: file.name });
+        else {
+          const full = await compressImage(file, 2200, 0.85), thumb = await compressImage(file, 420, 0.75);
+          const [f, t] = await Promise.all([state.backend.putFile(full, `letter-${today()}-${i + 1}.jpg`), state.backend.putFile(thumb, `letter-${today()}-${i + 1}_thumb.jpg`)]);
+          recs.push({ f, t, mime: 'image/jpeg', name: file.name });
+        }
+      }
+      const title = (files[0].name || 'Letter').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Letter';
+      const d = upsert('documents', { type: 'letter', title, date: today(), files: recs, items: [], medicines: [], tags: ['signed'] });
+      signDoc(d.id, { all: true, onDone: () => afterQuickSign(d.id) });
+    } catch (e) { toast('Could not open it: ' + e.message, 5000); }
+  };
+  inp.click();
+}
+function afterQuickSign(id) {
+  const d = get('documents', id); if (!d) return;
+  if (!signedCopies(d).length) { go('#/d/' + id); return; } // closed without signing: it's in Docs to sign later
+  const s = openSheet(`<h3>✍️ Signed</h3><p class="small"><b>${esc(d.title)}</b> is signed. Send it back as a PDF, or keep it in Docs.</p>
+    <button class="btn primary block" id="qs-share">📤 Share signed PDF</button>
+    <div class="row"><button class="btn grow" id="qs-open">Open in Docs</button><button class="btn grow" id="qs-done">Done</button></div>
+    <button class="btn ghost danger block" id="qs-del">Remove it from the app</button>`);
+  $('#qs-share', s.el).onclick = () => shareSigned(get('documents', id), true).catch(e => toast(e.message, 4000));
+  $('#qs-open', s.el).onclick = () => { s.close(); go('#/d/' + id); };
+  $('#qs-done', s.el).onclick = () => { s.close(); toast('Kept in Docs → Letters'); emit('route'); };
+  $('#qs-del', s.el).onclick = () => {
+    const x = get('documents', id); s.close();
+    deletePhotos([...(x.files || []), ...allSignedFiles(x)]); remove('documents', id); toast('Removed'); emit('route');
+  };
+}

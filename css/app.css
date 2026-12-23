@@ -595,3 +595,5 @@ html.locked body > :not(#lock) { visibility: hidden !important; }
 .pay:last-of-type { border-bottom: 0; }
 .pay .pay-e { font-size: 22px; }
 .pay-kinds .chip { font-size: 13px; }
+.signer [hidden] { display: none !important; }
+.sign-cta { margin: 4px 0 8px; }
